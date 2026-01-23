@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workshops - Coding Odyssey</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    .workshops-hero {
+      background: rgba(10, 14, 39, 0.6);
+      border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+      padding: 2rem 0;
+      margin-bottom: 2rem;
+      backdrop-filter: blur(15px);
+    }
+    
+    .workshops-title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #00d4ff;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    }
+    
+    .filter-card {
+      background: rgba(10, 14, 39, 0.6);
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      backdrop-filter: blur(15px);
+    }
+    
+    .filter-group {
+      margin-bottom: 1.5rem;
+    }
+    
+    .filter-group:last-child {
+      margin-bottom: 0;
+    }
+    
+    .filter-label {
+      font-weight: 600;
+      color: #00d4ff;
+      margin-bottom: 0.5rem;
+      display: block;
+      font-size: 0.95rem;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+    }
+    
+    .filter-select {
+      width: 100%;
+      padding: 0.75rem;
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      border-radius: 8px;
+      font-family: 'Noto Sans JP', sans-serif;
+      background: rgba(10, 14, 39, 0.8);
+      color: #00d4ff;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .filter-select:focus {
+      border-color: rgba(0, 212, 255, 0.8);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+      outline: none;
+    }
+    
+    .clear-filters {
+      width: 100%;
+      padding: 0.75rem;
+      background: transparent;
+      color: #00d4ff;
+      border: 2px solid rgba(0, 212, 255, 0.5);
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 1rem;
+    }
+    
+    .clear-filters:hover {
+      background: rgba(0, 212, 255, 0.1);
+      border-color: rgba(0, 212, 255, 0.8);
+    }
+    
+    .workshops-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+    
+    .workshop-card {
+      background: rgba(10, 14, 39, 0.6);
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: all 0.3s;
+      cursor: pointer;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(15px);
+    }
+    
+    .workshop-card:hover {
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+      border-color: rgba(0, 212, 255, 0.6);
+    }
+    
+    .workshop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+    
+    .workshop-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #00d4ff;
+      margin: 0;
+      flex: 1;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+    
+    .category-badge {
+      display: inline-block;
+      padding: 0.35rem 0.85rem;
+      background: rgba(0, 212, 255, 0.1);
+      color: #00d4ff;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: capitalize;
+      white-space: nowrap;
+      margin-left: 0.5rem;
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+    
+    .difficulty-stars {
+      display: flex;
+      gap: 0.2rem;
+      margin-bottom: 1rem;
+    }
+    
+    .star {
+      color: #00d4ff;
+      font-size: 1.2rem;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+    
+    .star-empty {
+      color: rgba(0, 212, 255, 0.2);
+    }
+    
+    .workshop-description {
+      color: rgba(0, 212, 255, 0.7);
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+      flex: 1;
+      line-height: 1.5;
+    }
+    
+    .workshop-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding: 1rem 0;
+      border-top: 1px solid rgba(0, 212, 255, 0.2);
+      border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    .meta-item {
+      font-size: 0.85rem;
+      color: rgba(0, 212, 255, 0.7);
+    }
+    
+    .meta-label {
+      font-weight: 600;
+      color: #00d4ff;
+      display: block;
+      margin-bottom: 0.2rem;
+      text-shadow: 0 0 5px rgba(0, 212, 255, 0.2);
+    }
+    
+    .workshop-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .enrollment-count {
+      font-size: 0.85rem;
+      color: rgba(0, 212, 255, 0.7);
+    }
+    
+    .enrollment-count strong {
+      color: #00d4ff;
+    }
+    
+    .btn-workshop {
+      padding: 0.5rem 1rem;
+      background: rgba(0, 212, 255, 0.1);
+      color: #00d4ff;
+      border: 1px solid rgba(0, 212, 255, 0.5);
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s;
+      font-size: 0.9rem;
+    }
+    
+    .btn-workshop:hover {
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+      border-color: rgba(0, 212, 255, 0.8);
+      color: #00d4ff;
+    }
+    
+    .btn-workshop:disabled {
+      background: rgba(100, 100, 100, 0.2);
+      cursor: not-allowed;
+      color: rgba(100, 100, 100, 0.5);
+      border-color: rgba(100, 100, 100, 0.3);
+    }
+    
+    .btn-full {
+      background: rgba(167, 139, 250, 0.1);
+      border-color: rgba(167, 139, 250, 0.5);
+      color: #a78bfa;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: rgba(0, 212, 255, 0.7);
+    }
+    
+    .empty-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+    
+    .empty-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #00d4ff;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+    }
+    
+    @media (max-width: 768px) {
+      .workshops-title {
+        font-size: 1.8rem;
+      }
+      
+      .workshops-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .workshop-meta {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">
+        <span class="brand-text">Coding Odyssey</span>
+        <span class="brand-subtext">Science & Creation</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          {% if current_user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('workshops') }}">Workshops</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('gallery') }}">Gallery</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">🖥️ Code Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">🖥️ Code Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('register') }}">Register</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <div class="workshops-hero">
+    <div class="container">
+      <h1 class="workshops-title">🎓 Discover Workshops</h1>
+      <p class="lead text-muted" style="color: rgba(0, 212, 255, 0.7);">Learn amazing skills and earn XP!</p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container">
+    <div class="row">
+      <!-- Sidebar Filters -->
+      <div class="col-lg-3">
+        <div class="filter-card">
+          <h5 style="font-weight: 700; margin-bottom: 1.5rem; color: #00d4ff; text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);">🔍 Filters</h5>
+          
+          <form method="GET" action="{{ url_for('workshops') }}">
+            <div class="filter-group">
+              <label class="filter-label">Category</label>
+              <select name="category" class="filter-select" onchange="this.form.submit()">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                  <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>
+                    {{ cat.replace('_', ' ').title() }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            
+            <div class="filter-group">
+              <label class="filter-label">Difficulty</label>
+              <select name="difficulty" class="filter-select" onchange="this.form.submit()">
+                <option value="">All Levels</option>
+                {% for diff in difficulties %}
+                  <option value="{{ diff }}" {% if selected_difficulty == diff|string %}selected{% endif %}>
+                    Level {{ diff }} {{ '⭐' * diff }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            
+            {% if selected_category or selected_difficulty %}
+              <a href="{{ url_for('workshops') }}" class="clear-filters">Clear Filters</a>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+      
+      <!-- Workshops Grid -->
+      <div class="col-lg-9">
+        {% if workshops %}
+          <div class="workshops-grid">
+            {% for workshop in workshops %}
+              <div class="workshop-card">
+                <div class="workshop-header">
+                  <h3 class="workshop-title">{{ workshop.title }}</h3>
+                  <span class="category-badge">{{ workshop.category.value }}</span>
+                </div>
+                
+                <!-- Difficulty Stars -->
+                <div class="difficulty-stars">
+                  {% for i in range(5) %}
+                    <span class="star {% if i < workshop.difficulty %}fa-solid{% else %}fa-regular{% endif %}">⭐</span>
+                  {% endfor %}
+                </div>
+                
+                <p class="workshop-description">{{ workshop.description[:150] }}{% if workshop.description|length > 150 %}...{% endif %}</p>
+                
+                <div class="workshop-meta">
+                  <div class="meta-item">
+                    <span class="meta-label">📅 Date</span>
+                    {{ workshop.session_date.strftime('%b %d, %Y') }}
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">⏱️ Duration</span>
+                    {{ workshop.duration_minutes }} minutes
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">⭐ XP Reward</span>
+                    +{{ workshop.xp_reward }} XP
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">👥 Capacity</span>
+                    {{ workshop.get_enrolled_count() }}/{{ workshop.max_students }}
+                  </div>
+                </div>
+                
+                <div class="workshop-footer">
+                  <a href="{{ url_for('workshop_detail', workshop_id=workshop.id) }}" class="btn-workshop">
+                    View Details →
+                  </a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">📚</div>
+            <p class="empty-title">No workshops found</p>
+            <p>Try adjusting your filters or check back later for new workshops!</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

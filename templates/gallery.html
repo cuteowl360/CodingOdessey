@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gallery - Coding Odyssey</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Floating Stars Background -->
+  <div class="floating-animals">
+    <div class="animal animal-shark"></div>
+    <div class="animal animal-monkey"></div>
+    <div class="animal animal-duck"></div>
+    <div class="animal animal-bird"></div>
+    <div class="animal animal-crab"></div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">
+        <span class="brand-text">Coding Odyssey</span>
+        <span class="brand-subtext">Science & Creation</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          {% if current_user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('topics') }}">Topics</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('gallery') }}">Gallery</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('explore') }}">Explore</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('graphics_maker') }}">🎨 Graphics Maker</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">🖥️ Code Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('graphics_maker') }}">🎨 Graphics Maker</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">🖥️ Code Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('register') }}">Register</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+<div class="gallery-container">
+  <!-- Gallery Header -->
+  <section class="gallery-header">
+    <div class="gallery-hero">
+      <h1 class="gallery-title">STEM Gallery</h1>
+      <p class="gallery-subtitle">Explore amazing projects from our community, organized by STEM field</p>
+    </div>
+  </section>
+
+  <!-- STEM Categories Grid -->
+  <section class="stem-categories">
+    <div class="categories-grid">
+      <!-- Coding Category -->
+      <div class="stem-category-card" data-category="coding">
+        <div class="category-header">
+          <div class="category-icon coding-icon">💻</div>
+          <h2>Coding</h2>
+        </div>
+        <p class="category-desc">Programs, apps, and interactive creations</p>
+        <div class="category-actions">
+          <button class="btn-view" onclick="viewCategory('coding')">View Projects</button>
+          <button class="btn-upload" onclick="openUpload('coding')">Upload</button>
+        </div>
+      </div>
+
+      <!-- Robotics Category -->
+      <div class="stem-category-card" data-category="robotics">
+        <div class="category-header">
+          <div class="category-icon robotics-icon">🤖</div>
+          <h2>Robotics</h2>
+        </div>
+        <p class="category-desc">Robot designs and automation projects</p>
+        <div class="category-actions">
+          <button class="btn-view" onclick="viewCategory('robotics')">View Projects</button>
+          <button class="btn-upload" onclick="openUpload('robotics')">Upload</button>
+        </div>
+      </div>
+
+      <!-- Science Category -->
+      <div class="stem-category-card" data-category="science">
+        <div class="category-header">
+          <div class="category-icon science-icon">🧪</div>
+          <h2>Science</h2>
+        </div>
+        <p class="category-desc">Experiments, research, and discoveries</p>
+        <div class="category-actions">
+          <button class="btn-view" onclick="viewCategory('science')">View Projects</button>
+          <button class="btn-upload" onclick="openUpload('science')">Upload</button>
+        </div>
+      </div>
+
+      <!-- Math Category -->
+      <div class="stem-category-card" data-category="math">
+        <div class="category-header">
+          <div class="category-icon math-icon">📐</div>
+          <h2>Math</h2>
+        </div>
+        <p class="category-desc">Visualizations, puzzles, and problems</p>
+        <div class="category-actions">
+          <button class="btn-view" onclick="viewCategory('math')">View Projects</button>
+          <button class="btn-upload" onclick="openUpload('math')">Upload</button>
+        </div>
+      </div>
+
+      <!-- Design Category -->
+      <div class="stem-category-card" data-category="design">
+        <div class="category-header">
+          <div class="category-icon design-icon">🎨</div>
+          <h2>Design</h2>
+        </div>
+        <p class="category-desc">Creative artwork and 3D models</p>
+        <div class="category-actions">
+          <button class="btn-view" onclick="viewCategory('design')">View Projects</button>
+          <button class="btn-upload" onclick="openUpload('design')">Upload</button>
+        </div>
+      </div>
+
+      <!-- Engineering Category -->
+      <div class="stem-category-card" data-category="engineering">
+        <div class="category-header">
+          <div class="category-icon engineering-icon">⚙️</div>
+          <h2>Engineering</h2>
+        </div>
+        <p class="category-desc">Structures, machines, and innovations</p>
+        <div class="category-actions">
+          <button class="btn-view" onclick="viewCategory('engineering')">View Projects</button>
+          <button class="btn-upload" onclick="openUpload('engineering')">Upload</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery View Section -->
+  <section class="gallery-view" id="galleryView" style="display: none;">
+    <div class="gallery-view-header">
+      <button class="btn-back" onclick="backToCategories()">← Back to Categories</button>
+      <h2 class="current-category-title" id="currentCategoryTitle">Projects</h2>
+    </div>
+
+    <!-- Upload Section for Selected Category -->
+    <div class="upload-section" id="uploadSection">
+      <div class="upload-box">
+        <div class="upload-icon">📤</div>
+        <h3>Upload Your Project</h3>
+        <p>Drag and drop your project files here or click to browse</p>
+        <input type="file" id="projectFile" class="file-input" accept=".zip,.rar,.pdf,.jpg,.png,.mp4" />
+        <label for="projectFile" class="btn-file-select">Choose Files</label>
+        <input type="text" id="projectTitle" class="project-title-input" placeholder="Project Title">
+        <textarea id="projectDesc" class="project-desc-input" placeholder="Project Description (optional)"></textarea>
+        <button class="btn-next-step" onclick="preparePreview()">Next: Review & Edit</button>
+      </div>
+    </div>
+
+    <!-- Edit/Preview Phase -->
+    <div class="edit-preview-section" id="editPreviewSection" style="display: none;">
+      <div class="edit-preview-header">
+        <h3>Review & Edit Your Project</h3>
+        <p>Make any changes before submitting</p>
+      </div>
+      
+      <div class="edit-preview-form">
+        <div class="form-group">
+          <label for="editProjectTitle">Project Title *</label>
+          <input type="text" id="editProjectTitle" class="form-control" placeholder="Enter a catchy project title">
+        </div>
+
+        <div class="form-group">
+          <label for="editProjectDesc">Description</label>
+          <textarea id="editProjectDesc" class="form-control" placeholder="What does your project do? Why is it cool?" rows="4"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="editProjectCategory">Category</label>
+          <select id="editProjectCategory" class="form-control">
+            <option value="coding">💻 Coding</option>
+            <option value="robotics">🤖 Robotics</option>
+            <option value="science">🧪 Science</option>
+            <option value="math">📐 Math</option>
+            <option value="design">🎨 Design</option>
+            <option value="engineering">⚙️ Engineering</option>
+          </select>
+        </div>
+
+        <div class="file-preview">
+          <label>Selected File:</label>
+          <div class="selected-file-info">
+            <span class="file-icon">📎</span>
+            <span id="previewFileName">file.txt</span>
+          </div>
+        </div>
+
+        <div class="edit-preview-actions">
+          <button class="btn-edit-back" onclick="backToUpload()">← Back to Upload</button>
+          <button class="btn-submit-project" onclick="submitProject()">Submit Project</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Projects Grid (Currently Empty) -->
+    <div class="projects-grid" id="projectsGrid">
+      <div class="empty-state">
+        <div class="empty-icon">🌟</div>
+        <h3>No projects yet</h3>
+        <p>Be the first to upload a project in this category!</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Upload Modal -->
+<div class="upload-modal" id="uploadModal" style="display: none;">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeUpload()">×</button>
+    <h2>Upload Project</h2>
+    <!-- Modal content will be dynamically filled -->
+  </div>
+</div>
+
+<script>
+let currentCategory = '';
+
+function viewCategory(category) {
+  currentCategory = category;
+  document.querySelector('.stem-categories').style.display = 'none';
+  document.getElementById('galleryView').style.display = 'block';
+  document.getElementById('currentCategoryTitle').textContent = category.charAt(0).toUpperCase() + category.slice(1) + ' Projects';
+  document.getElementById('uploadSection').dataset.category = category;
+  document.getElementById('editProjectCategory').value = category;
+  loadProjects(category);
+}
+
+function backToCategories() {
+  document.querySelector('.stem-categories').style.display = 'block';
+  document.getElementById('galleryView').style.display = 'none';
+  resetUploadForm();
+}
+
+function openUpload(category) {
+  viewCategory(category);
+  document.getElementById('projectFile').focus();
+}
+
+function closeUpload() {
+  document.getElementById('uploadModal').style.display = 'none';
+}
+
+function preparePreview() {
+  const title = document.getElementById('projectTitle').value;
+  const file = document.getElementById('projectFile').files[0];
+  
+  if (!title.trim()) {
+    alert('Please enter a project title');
+    return;
+  }
+  
+  if (!file) {
+    alert('Please select a file to upload');
+    return;
+  }
+  
+  // Copy values to edit form
+  document.getElementById('editProjectTitle').value = title;
+  document.getElementById('editProjectDesc').value = document.getElementById('projectDesc').value;
+  document.getElementById('editProjectCategory').value = currentCategory;
+  document.getElementById('previewFileName').textContent = file.name;
+  
+  // Show edit/preview section, hide initial upload
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('editPreviewSection').style.display = 'block';
+}
+
+function backToUpload() {
+  document.getElementById('editPreviewSection').style.display = 'none';
+  document.getElementById('uploadSection').style.display = 'block';
+}
+
+function submitProject() {
+  const title = document.getElementById('editProjectTitle').value;
+  const desc = document.getElementById('editProjectDesc').value;
+  const category = document.getElementById('editProjectCategory').value;
+  const file = document.getElementById('projectFile').files[0];
+  
+  if (!title.trim()) {
+    alert('Please enter a project title');
+    return;
+  }
+  
+  // Create FormData for file upload
+  const formData = new FormData();
+  formData.append('title', title);
+  formData.append('description', desc);
+  formData.append('file', file);
+  formData.append('category', category);
+  
+  // Submit to backend
+  fetch('/upload-project', {
+    method: 'POST',
+    body: formData
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert('🎉 Project uploaded successfully!');
+      resetUploadForm();
+      backToUpload();
+      loadProjects(category);
+    } else {
+      alert('Upload failed: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Upload error: ' + error);
+  });
+}
+
+function resetUploadForm() {
+  document.getElementById('projectTitle').value = '';
+  document.getElementById('projectDesc').value = '';
+  document.getElementById('projectFile').value = '';
+  document.getElementById('editProjectTitle').value = '';
+  document.getElementById('editProjectDesc').value = '';
+  document.getElementById('editPreviewSection').style.display = 'none';
+  document.getElementById('uploadSection').style.display = 'block';
+}
+
+function loadProjects(category) {
+  // Fetch projects for the category from backend
+  fetch(`/api/projects?category=${category}`)
+    .then(response => response.json())
+    .then(data => {
+      const grid = document.getElementById('projectsGrid');
+      
+      if (data.projects && data.projects.length > 0) {
+        let html = '';
+        data.projects.forEach(project => {
+          html += `
+            <div class="project-card">
+              <div class="project-card-content">
+                <h4 class="project-title">${project.title}</h4>
+                <p class="project-desc">${project.description || 'No description'}</p>
+                <div class="project-meta">
+                  <span class="project-author">by ${project.student_name}</span>
+                  <span class="project-sparks">✨ ${project.stem_sparks || 0}</span>
+                </div>
+                <div style="margin-top: 1rem; display: flex; gap: 0.5rem; justify-content: center;">
+                  <a href="/project/${project.id}/download" class="btn-download-project" style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-family: 'VT323', monospace; font-size: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.3s; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.4);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 5px 15px rgba(16, 185, 129, 0.6)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 3px 10px rgba(16, 185, 129, 0.4)';">
+                    💾 Download
+                  </a>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+        grid.innerHTML = html;
+      } else {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🌟</div>
+            <h3>No projects yet</h3>
+            <p>Be the first to upload a project in this category!</p>
+          </div>
+        `;
+      }
+    })
+    .catch(error => console.error('Error loading projects:', error));
+}
+</script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

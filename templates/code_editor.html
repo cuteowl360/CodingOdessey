@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🚀 GROQ POWERED CODE EDITOR 🚀</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/material-darker.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      width: 100%;
+      max-width: 100vw;
+      box-sizing: border-box;
+    }
+    
+    * {
+      box-sizing: border-box;
+    }
+    
+    .editor-container {
+      display: flex;
+      height: calc(100vh - 80px);
+      gap: 0;
+      background: var(--primary-dark);
+      width: 100%;
+      max-width: 100vw;
+      overflow: hidden;
+    }
+
+    .editor-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid rgba(0, 212, 255, 0.1);
+      min-width: 200px;
+      position: relative;
+    }
+    
+    .resize-handle {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      cursor: col-resize;
+      background: transparent;
+      z-index: 10;
+      transition: background 0.2s;
+    }
+    
+    .resize-handle:hover {
+      background: rgba(0, 212, 255, 0.3);
+    }
+    
+    .resize-handle::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 4px;
+      height: 60px;
+      background: rgba(0, 212, 255, 0.5);
+      border-radius: 2px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    .resize-handle:hover::after {
+      opacity: 1;
+    }
+
+    .editor-header {
+      padding: 1rem;
+      background: rgba(10, 14, 39, 0.8);
+      border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .editor-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin: 0;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.8), 0 0 20px rgba(0, 212, 255, 0.5);
+    }
+
+    .language-selector {
+      background: rgba(0, 212, 255, 0.2);
+      border: 1px solid rgba(0, 212, 255, 0.5);
+      color: #ffffff;
+      padding: 0.4rem 0.8rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+    }
+
+    .editor-wrapper {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .CodeMirror {
+      height: 100% !important;
+      font-family: 'Courier New', monospace !important;
+      font-size: 15px !important;
+    }
+    
+    .CodeMirror-line {
+      text-shadow: 0 0 1px rgba(255, 255, 255, 0.3) !important;
+    }
+
+    .panels-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      max-width: 100%;
+      min-width: 200px;
+    }
+
+    .panel-tabs {
+      display: flex;
+      background: rgba(10, 14, 39, 0.8);
+      border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+      gap: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      flex-wrap: wrap;
+    }
+
+    .panel-tab {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0.6rem 0.4rem;
+      background: rgba(10, 14, 39, 0.6);
+      border: none;
+      color: #ffffff;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.75rem;
+      transition: all 0.3s;
+      border-bottom: 2px solid transparent;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(0, 212, 255, 0.5);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-tab:hover {
+      color: #ffffff;
+      background: rgba(0, 212, 255, 0.15);
+      text-shadow: 0 0 15px rgba(0, 212, 255, 1), 0 0 25px rgba(0, 212, 255, 0.6);
+    }
+
+    .panel-tab.active {
+      color: #ffffff;
+      border-bottom-color: #00d4ff;
+      background: rgba(0, 212, 255, 0.2);
+      text-shadow: 0 0 15px rgba(0, 212, 255, 1), 0 0 25px rgba(0, 212, 255, 0.6);
+      box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+    }
+
+    .panel-content {
+      flex: 1;
+      display: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 1rem;
+      font-family: 'Courier New', monospace;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: #ffffff;
+      text-shadow: 0 0 3px rgba(255, 255, 255, 0.3);
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .panel-content.active {
+      display: block;
+    }
+
+    .input-area {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      color: #ffffff;
+      padding: 0.8rem;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 1rem;
+      resize: none;
+      height: 100%;
+      text-shadow: 0 0 3px rgba(255, 255, 255, 0.5);
+    }
+
+    .input-area::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+      text-shadow: none;
+    }
+
+    .output-text {
+      color: #ffffff;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 1rem;
+      text-shadow: 0 0 8px rgba(0, 212, 255, 0.6), 0 0 15px rgba(0, 212, 255, 0.3);
+    }
+
+    .output-error {
+      color: #ff6b6b;
+      text-shadow: 0 0 8px rgba(255, 107, 107, 0.6), 0 0 15px rgba(255, 107, 107, 0.3);
+    }
+
+    .output-success {
+      color: #51cf66;
+      text-shadow: 0 0 8px rgba(81, 207, 102, 0.6), 0 0 15px rgba(81, 207, 102, 0.3);
+    }
+
+    .execution-controls {
+      padding: 0.8rem;
+      background: rgba(10, 14, 39, 0.8);
+      border-top: 1px solid rgba(0, 212, 255, 0.1);
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-run {
+      background: linear-gradient(135deg, #a78bfa, #8b5cf6, #7c3aed);
+      border: 2px solid rgba(196, 181, 253, 0.5);
+      color: white;
+      padding: 0.65rem 1.2rem;
+      border-radius: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: 'VT323', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      box-shadow: 0 3px 15px rgba(139, 92, 246, 0.4), 0 0 15px rgba(167, 139, 250, 0.2);
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+      white-space: nowrap;
+      flex-shrink: 1;
+      min-width: fit-content;
+    }
+
+    .btn-run:hover {
+      transform: translateY(-3px) scale(1.03);
+      background: linear-gradient(135deg, #c4b5fd, #a78bfa, #8b5cf6);
+      box-shadow: 0 8px 30px rgba(139, 92, 246, 0.7), 0 0 35px rgba(167, 139, 250, 0.6);
+      border-color: var(--accent-pink);
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+    }
+
+    .btn-run:active {
+      transform: translateY(-1px) scale(1.01);
+    }
+
+    .btn-run.running {
+      opacity: 0.7;
+      cursor: not-allowed;
+      animation: pulse 1.5s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 5px 20px rgba(139, 92, 246, 0.5); }
+      50% { box-shadow: 0 5px 20px rgba(139, 92, 246, 0.8), 0 0 30px rgba(167, 139, 250, 0.6); }
+    }
+
+    .execution-status {
+      font-size: 0.9rem;
+      color: #ffffff;
+      flex: 1;
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+    }
+
+    .execution-time {
+      font-size: 0.9rem;
+      color: #ffd93d;
+      font-family: 'Courier New', monospace;
+      text-shadow: 0 0 8px rgba(255, 217, 61, 0.8), 0 0 15px rgba(255, 217, 61, 0.4);
+      font-weight: 600;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+    
+    /* Enhanced CodeMirror Syntax Highlighting - Brighter Colors */
+    .cm-s-material-darker .CodeMirror-gutters {
+      background: rgba(10, 14, 39, 0.8) !important;
+      border-right: 1px solid rgba(0, 212, 255, 0.2) !important;
+    }
+    
+    .cm-s-material-darker .CodeMirror-linenumber {
+      color: #00d4ff !important;
+      text-shadow: 0 0 5px rgba(0, 212, 255, 0.5) !important;
+    }
+    
+    .cm-s-material-darker .CodeMirror-cursor {
+      border-left: 2px solid #00d4ff !important;
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.8) !important;
+    }
+    
+    /* Python Syntax Colors - Much Brighter */
+    .cm-s-material-darker .cm-keyword {
+      color: #ff79c6 !important;
+      text-shadow: 0 0 5px rgba(255, 121, 198, 0.6) !important;
+      font-weight: 600 !important;
+    }
+    
+    .cm-s-material-darker .cm-string {
+      color: #50fa7b !important;
+      text-shadow: 0 0 5px rgba(80, 250, 123, 0.5) !important;
+    }
+    
+    .cm-s-material-darker .cm-comment {
+      color: #8be9fd !important;
+      text-shadow: 0 0 3px rgba(139, 233, 253, 0.4) !important;
+    }
+    
+    .cm-s-material-darker .cm-number {
+      color: #bd93f9 !important;
+      text-shadow: 0 0 5px rgba(189, 147, 249, 0.6) !important;
+    }
+    
+    .cm-s-material-darker .cm-def {
+      color: #f8f8f2 !important;
+      text-shadow: 0 0 5px rgba(248, 248, 242, 0.5) !important;
+      font-weight: 600 !important;
+    }
+    
+    .cm-s-material-darker .cm-variable {
+      color: #ffffff !important;
+      text-shadow: 0 0 3px rgba(255, 255, 255, 0.4) !important;
+    }
+    
+    .cm-s-material-darker .cm-builtin {
+      color: #ffb86c !important;
+      text-shadow: 0 0 5px rgba(255, 184, 108, 0.6) !important;
+      font-weight: 600 !important;
+    }
+    
+    .cm-s-material-darker .cm-operator {
+      color: #ff79c6 !important;
+      text-shadow: 0 0 5px rgba(255, 121, 198, 0.5) !important;
+    }
+    
+    .cm-s-material-darker.CodeMirror {
+      background: rgba(10, 14, 39, 0.9) !important;
+    }
+
+    /* AI Assistant Panel Styling */
+    #aiPanel {
+      display: flex;
+      flex-direction: column;
+      padding: 0 !important;
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    #aiMessages {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 0;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      word-wrap: break-word;
+    }
+
+    #aiMessages::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #aiMessages::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    #aiMessages::-webkit-scrollbar-thumb {
+      background: rgba(0, 212, 255, 0.3);
+      border-radius: 4px;
+    }
+
+    #aiMessages::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 212, 255, 0.5);
+    }
+
+    .ai-welcome {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: #ffffff;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .ai-welcome h3 {
+      font-size: 1.4rem;
+      color: #ffffff;
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      text-shadow: 0 0 15px rgba(0, 212, 255, 1), 0 0 25px rgba(0, 212, 255, 0.6);
+      font-weight: 700;
+    }
+
+    .ai-welcome p {
+      font-size: 1rem;
+      margin-bottom: 1.5rem;
+      color: #e0f2fe;
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+    }
+
+    .ai-quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+      max-width: 100%;
+      width: 100%;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    .ai-quick-btn {
+      background: rgba(0, 212, 255, 0.2);
+      border: 1px solid rgba(0, 212, 255, 0.4);
+      color: #ffffff;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: left;
+      text-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .ai-quick-btn:hover {
+      background: rgba(0, 212, 255, 0.3);
+      border-color: rgba(0, 212, 255, 0.6);
+      transform: translateY(-2px);
+      box-shadow: 0 0 15px rgba(0, 212, 255, 0.5);
+      text-shadow: 0 0 12px rgba(0, 212, 255, 0.9);
+    }
+
+    .ai-input-area {
+      padding: 1rem;
+      background: rgba(10, 14, 39, 0.8);
+      border-top: 1px solid rgba(0, 212, 255, 0.1);
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    #aiInput {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(0, 212, 255, 0.4);
+      color: #ffffff;
+      padding: 0.7rem 1rem;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.4);
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+    }
+
+    #aiInput::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+      text-shadow: none;
+    }
+
+    #aiInput:focus {
+      outline: none;
+      border-color: rgba(0, 212, 255, 0.6);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+    }
+
+    .ai-send-btn {
+      background: linear-gradient(135deg, #8b5cf6, #00d4ff);
+      border: none;
+      color: #ffffff;
+      padding: 0.7rem 1.2rem;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 0.85rem;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ai-send-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 25px rgba(139, 92, 246, 0.8), 0 4px 12px rgba(0, 212, 255, 0.6);
+      text-shadow: 0 0 15px rgba(255, 255, 255, 1);
+    }
+
+    .editor-tabs {
+      display: flex;
+      background: rgba(10, 14, 39, 0.6);
+      border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+      gap: 0;
+      padding: 0.5rem;
+      overflow-x: auto;
+    }
+
+    .editor-tab {
+      padding: 0.6rem 1.2rem;
+      background: rgba(0, 212, 255, 0.05);
+      border: 1px solid rgba(0, 212, 255, 0.15);
+      color: #ffffff;
+      cursor: pointer;
+      border-radius: 4px 4px 0 0;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+      font-weight: 600;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-right: 0.3rem;
+    }
+
+    .editor-tab.active {
+      background: rgba(0, 212, 255, 0.25);
+      color: #ffffff;
+      border-color: rgba(0, 212, 255, 0.6);
+      text-shadow: 0 0 15px rgba(0, 212, 255, 1), 0 0 25px rgba(0, 212, 255, 0.6);
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.4);
+    }
+
+    .editor-tab:hover {
+      color: #ffffff;
+      border-color: rgba(0, 212, 255, 0.5);
+      text-shadow: 0 0 12px rgba(0, 212, 255, 0.8);
+    }
+
+    .tab-close {
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0 0.3rem;
+      color: rgba(255, 255, 255, 0.7);
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.4);
+    }
+
+    .tab-close:hover {
+      color: #ff6b6b;
+      text-shadow: 0 0 10px rgba(255, 107, 107, 0.8);
+    }
+
+    .new-tab-btn {
+      padding: 0.6rem 1rem;
+      background: rgba(0, 212, 255, 0.15);
+      border: 1px solid rgba(0, 212, 255, 0.4);
+      color: #ffffff;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.3s;
+      margin-left: 0.5rem;
+      text-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+    }
+
+    .new-tab-btn:hover {
+      background: rgba(0, 212, 255, 0.25);
+      border-color: rgba(0, 212, 255, 0.6);
+      text-shadow: 0 0 12px rgba(0, 212, 255, 0.9);
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.4);
+    }
+
+    @media (max-width: 1024px) {
+      .editor-container {
+        flex-direction: column;
+      }
+
+      .editor-section {
+        border-right: none;
+        border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+        height: 50%;
+      }
+
+      .panels-section {
+        height: 50%;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .editor-container {
+        height: calc(100vh - 120px);
+      }
+
+      .CodeMirror {
+        font-size: 12px !important;
+      }
+
+      .execution-controls {
+        flex-wrap: wrap;
+      }
+      
+      .ai-input-area {
+        padding: 0.8rem;
+        gap: 0.5rem;
+      }
+      
+      .ai-send-btn,
+      .ai-upload-btn,
+      .ai-clear-btn {
+        padding: 0.6rem 0.8rem !important;
+        font-size: 0.8rem !important;
+      }
+      
+      #aiInput {
+        min-width: 100%;
+        flex-basis: 100%;
+      }
+      
+      .ai-quick-btn {
+        font-size: 0.8rem;
+        padding: 0.6rem 0.8rem;
+      }
+      
+      .panel-tab {
+        font-size: 0.7rem;
+        padding: 0.5rem 0.3rem;
+      }
+    }
+    
+    /* Additional responsive panel tabs */
+    @media (max-width: 1400px) {
+      .panel-tab {
+        font-size: 0.7rem;
+        padding: 0.55rem 0.35rem;
+      }
+    }
+    
+    @media (max-width: 1200px) {
+      .panel-tab {
+        font-size: 0.65rem;
+        padding: 0.5rem 0.3rem;
+      }
+    }
+    
+    @media (max-width: 992px) {
+      .panel-tab {
+        font-size: 0.6rem;
+        padding: 0.45rem 0.25rem;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .panel-tab {
+        font-size: 0.55rem;
+        padding: 0.4rem 0.2rem;
+      }
+    }
+    
+    /* Responsive button sizing - scales to screen size */
+    @media (max-width: 1600px) {
+      .execution-controls button {
+        padding: 0.6rem 1rem !important;
+        font-size: 0.9rem !important;
+        border-width: 2px !important;
+      }
+    }
+    
+    @media (max-width: 1400px) {
+      .execution-controls {
+        gap: 0.4rem;
+        padding: 0.6rem;
+      }
+      
+      .execution-controls button {
+        padding: 0.55rem 0.9rem !important;
+        font-size: 0.85rem !important;
+      }
+    }
+    
+    @media (max-width: 1200px) {
+      .execution-controls button {
+        padding: 0.5rem 0.8rem !important;
+        font-size: 0.8rem !important;
+        gap: 0.3rem !important;
+      }
+    }
+    
+    @media (max-width: 992px) {
+      .execution-controls button {
+        padding: 0.45rem 0.7rem !important;
+        font-size: 0.75rem !important;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .execution-controls {
+        gap: 0.3rem;
+        padding: 0.5rem;
+      }
+      
+      .execution-controls button {
+        padding: 0.4rem 0.6rem !important;
+        font-size: 0.7rem !important;
+        border-radius: 10px !important;
+      }
+      
+      .execution-controls button span {
+        font-size: 0.9em;
+      }
+    }
+    
+    @media (max-width: 576px) {
+      .execution-controls button span:last-child {
+        display: none;
+      }
+      
+      .execution-controls button {
+        padding: 0.5rem !important;
+        min-width: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">
+        <span class="brand-text">Coding Odyssey</span>
+        <span class="brand-subtext">Science & Creation</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          {% if current_user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('topics') }}">Topics</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('gallery') }}">Gallery</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('explore') }}">Explore</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('graphics_maker') }}">🎨 Graphics Maker</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">🖥️ Code Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('graphics_maker') }}">🎨 Graphics Maker</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">🖥️ Code Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('register') }}">Register</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="editor-container">
+    <!-- Code Editor Section -->
+    <div class="editor-section" id="editorSection">
+      <div class="editor-header">
+        <h3 class="editor-title">Code Editor</h3>
+        <select class="language-selector" id="languageSelector">
+          <option value="python">🐍 Python</option>
+          <option value="javascript">📜 JavaScript</option>
+        </select>
+      </div>
+
+      <div class="editor-tabs">
+        <div class="editor-tab active" data-file="script.py">
+          <span>script.py</span>
+          <span class="tab-close" onclick="closeTab(this)">×</span>
+        </div>
+        <button class="new-tab-btn" onclick="addNewTab()">+ New</button>
+      </div>
+
+      <div class="editor-wrapper">
+        <textarea id="codeEditor"></textarea>
+      </div>
+      
+      <!-- Resize Handle -->
+      <div class="resize-handle" id="resizeHandle"></div>
+    </div>
+
+    <!-- Input/Output Panels Section -->
+    <div class="panels-section">
+      <div class="panel-tabs">
+        <button class="panel-tab active" onclick="switchPanel(0)">📥 Input</button>
+        <button class="panel-tab" onclick="switchPanel(1)">📤 Output</button>
+        <button class="panel-tab" onclick="switchPanel(2)">🐢 Turtle Graphics</button>
+        <button class="panel-tab" onclick="switchPanel(3)">🎮 Game Canvas</button>
+        <button class="panel-tab" onclick="switchPanel(4)">🤖 AI Assistant (GROQ POWERED ⚡)</button>
+        <button class="panel-tab" onclick="switchPanel(5)">ℹ️ Info</button>
+      </div>
+
+      <!-- Input Panel -->
+      <div class="panel-content active">
+        <textarea id="inputPanel" class="input-area" placeholder="Enter input here (one line per item, or paste multiple lines)..."></textarea>
+      </div>
+
+      <!-- Output Panel -->
+      <div class="panel-content">
+        <div id="outputPanel" class="output-text" style="color: #e0f2fe; text-shadow: 0 0 8px rgba(0, 212, 255, 0.4);">Output will appear here...</div>
+      </div>
+
+      <!-- Turtle Graphics Panel -->
+      <div class="panel-content">
+        <div style="height: 100%; display: flex; flex-direction: column; background: rgba(10, 14, 39, 0.8);">
+          <div style="padding: 1rem; border-bottom: 1px solid rgba(0, 212, 255, 0.2);">
+            <h4 style="color: #10b981; margin: 0 0 0.5rem 0; text-shadow: 0 0 10px rgba(16, 185, 129, 0.6);">🐢 Turtle Graphics Canvas</h4>
+            <p style="color: #6ee7b7; font-size: 0.9rem; margin: 0;">Your turtle drawings appear here! Use turtle commands like forward(), left(), circle()...</p>
+          </div>
+          <div style="flex: 1; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.3); position: relative; overflow: hidden;">
+            <canvas id="turtleCanvas" width="600" height="400" style="border: 2px solid rgba(16, 185, 129, 0.4); border-radius: 8px; background: white; box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);"></canvas>
+            <div id="turtleStatus" style="position: absolute; top: 10px; left: 10px; background: rgba(10, 14, 39, 0.9); padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-family: 'VT323', monospace; display: none;">
+              🐢 Turtle is drawing...
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Canvas Panel -->
+      <div class="panel-content">
+        <div style="height: 100%; display: flex; flex-direction: column; background: rgba(10, 14, 39, 0.8);">
+          <div style="padding: 0.8rem; border-bottom: 1px solid rgba(0, 212, 255, 0.2); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h4 style="color: #f59e0b; margin: 0 0 0.3rem 0; text-shadow: 0 0 10px rgba(245, 158, 11, 0.6);">🎮 Game Canvas</h4>
+              <p style="color: #fbbf24; font-size: 0.85rem; margin: 0;">Click on the game to start playing! Use arrow keys and controls.</p>
+            </div>
+            <button onclick="stopGame()" style="background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem;">⏹️ Stop Game</button>
+          </div>
+          <div id="gameContainer" style="flex: 1; background: #0a0e1b; position: relative; overflow: hidden;">
+            <canvas id="gameCanvas" width="800" height="600" style="display: none;"></canvas>
+            <div id="gameStatus" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(10, 14, 39, 0.95); padding: 1rem 2rem; border-radius: 12px; border: 2px solid rgba(245, 158, 11, 0.4); color: #fbbf24; font-family: 'VT323', monospace; font-size: 1.2rem; display: none; z-index: 1000; text-align: center;">
+              🎮 Game is loading...
+            </div>
+            <div id="gameInstructions" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(10, 14, 39, 0.95); padding: 2rem; border-radius: 16px; border: 2px solid rgba(245, 158, 11, 0.6); color: #fbbf24; font-family: 'VT323', monospace; text-align: center; max-width: 500px;">
+              <div style="font-size: 3rem; margin-bottom: 1rem;">🎮</div>
+              <div style="font-size: 1.5rem; color: #f59e0b; margin-bottom: 1rem;">No Game Loaded</div>
+              <div style="font-size: 1rem; color: #fbbf24; line-height: 1.6;">
+                Click one of the game buttons below:<br>
+                🐍 Snake Game | 🐦 Flappy Bird | 🏓 Pong Game<br><br>
+                Or ask the AI to create a custom game!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Assistant Panel -->
+      <div class="panel-content" id="aiPanel">
+        <!-- AI Chat Messages -->
+        <div id="aiMessages">
+          <div class="ai-welcome">
+            <h3>🤖 Your AI Coding Buddy</h3>
+            <p>I can write ANY code you want! Just describe what you need...</p>
+            <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1)); border: 2px solid rgba(16, 185, 129, 0.4); border-radius: 10px; padding: 0.8rem; margin: 1rem 0; font-size: 0.95rem; color: #6ee7b7; text-shadow: 0 0 8px rgba(110, 231, 183, 0.4);">
+              💡 <strong>TIP:</strong> I can create interactive games! Ask for Snake, Flappy Bird, Pong, or any game idea!
+            </div>
+            <div class="ai-quick-actions">
+              <button onclick="quickAsk('create a snake game')" class="ai-quick-btn">🐍 Snake Game</button>
+              <button onclick="quickAsk('create a flappy bird game')" class="ai-quick-btn">🐦 Flappy Bird</button>
+              <button onclick="quickAsk('create a pong game')" class="ai-quick-btn">🏓 Pong Game</button>
+              <button onclick="quickAsk('write turtle code to draw a star')" class="ai-quick-btn">⭐ Draw Star</button>
+              <button onclick="quickAsk('write code for a calculator')" class="ai-quick-btn">📟 Calculator</button>
+              <button onclick="quickAsk('write code for rock paper scissors')" class="ai-quick-btn">✊ Rock Paper Scissors</button>
+              <button onclick="quickAsk('explain my code')" class="ai-quick-btn">🔍 Explain Code</button>
+              <button onclick="quickAsk('help me fix my code')" class="ai-quick-btn">🐛 Fix Bugs</button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Image Manager -->
+        <div id="imageManager" style="margin-bottom: 1rem; padding: 0.8rem; background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px; display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <h4 style="margin: 0; color: #00d4ff; font-size: 0.9rem;">🖼️ My Images</h4>
+            <button onclick="toggleImageManager()" style="background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 1.2rem;">✕</button>
+          </div>
+          <div id="imageList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 0.5rem; max-height: 200px; overflow-y: auto;">
+            <div style="text-align: center; color: #7dd3fc; font-size: 0.85rem; padding: 1rem; grid-column: 1/-1;">No images uploaded yet</div>
+          </div>
+        </div>
+
+        <!-- AI Input Box -->
+        <div class="ai-input-area">
+          <input type="text" id="aiInput" placeholder="Ask me anything... 'write code for X' or 'explain this code'" onkeypress="if(event.key==='Enter') sendAIMessage()">
+          <button onclick="sendAIMessage()" class="ai-send-btn">Send 🚀</button>
+          <button onclick="document.getElementById('imageUpload').click()" class="ai-upload-btn" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9); padding: 0.6rem 1rem; margin-left: 0.5rem; border-radius: 8px; border: none; color: white; font-weight: 600; cursor: pointer; font-size: 0.85rem;" title="Upload images for games">🖼️ Images</button>
+          <button onclick="clearChatHistory()" class="ai-clear-btn" style="background: linear-gradient(135deg, #ef4444, #dc2626); padding: 0.6rem 1rem; margin-left: 0.5rem; border-radius: 8px; border: none; color: white; font-weight: 600; cursor: pointer; font-size: 0.85rem;" title="Clear conversation history">🗑️ Clear</button>
+          <input type="file" id="imageUpload" accept="image/*" multiple style="display: none;" onchange="uploadImages(this.files)">
+        </div>
+      </div>
+
+      <!-- Info Panel -->
+      <div class="panel-content">
+        <div style="color: #ffffff; text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);">
+          <h4 style="margin-top: 0; color: #00d4ff; text-shadow: 0 0 10px rgba(0, 212, 255, 0.8); font-size: 1.2rem;">⌨️ Keyboard Shortcuts</h4>
+          <p style="font-size: 1rem; margin-bottom: 0.5rem;"><kbd style="background: rgba(0, 212, 255, 0.3); padding: 0.3rem 0.6rem; border-radius: 4px; border: 1px solid rgba(0, 212, 255, 0.5);">Ctrl</kbd> + <kbd style="background: rgba(0, 212, 255, 0.3); padding: 0.3rem 0.6rem; border-radius: 4px; border: 1px solid rgba(0, 212, 255, 0.5);">Enter</kbd> - Run code</p>
+          <p style="font-size: 1rem;"><kbd style="background: rgba(0, 212, 255, 0.3); padding: 0.3rem 0.6rem; border-radius: 4px; border: 1px solid rgba(0, 212, 255, 0.5);">Ctrl</kbd> + <kbd style="background: rgba(0, 212, 255, 0.3); padding: 0.3rem 0.6rem; border-radius: 4px; border: 1px solid rgba(0, 212, 255, 0.5);">S</kbd> - Save code (browser storage)</p>
+          
+          <h4 style="margin-top: 1.5rem; color: #00d4ff; text-shadow: 0 0 10px rgba(0, 212, 255, 0.8); font-size: 1.2rem;">💡 Tips</h4>
+          <ul style="margin-bottom: 0; font-size: 1rem; line-height: 1.8;">
+            <li>Use <code style="background: rgba(0, 212, 255, 0.2); padding: 0.2rem 0.5rem; border-radius: 4px; color: #50fa7b; text-shadow: 0 0 5px rgba(80, 250, 123, 0.5);">input()</code> in Python to read from the input panel</li>
+            <li>Use <code style="background: rgba(0, 212, 255, 0.2); padding: 0.2rem 0.5rem; border-radius: 4px; color: #50fa7b; text-shadow: 0 0 5px rgba(80, 250, 123, 0.5);">print()</code> to display output</li>
+            <li>Execution timeout: <strong style="color: #ffd93d; text-shadow: 0 0 8px rgba(255, 217, 61, 0.6);">5 seconds</strong></li>
+            <li>Your code is saved automatically to browser ✨</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Execution Controls -->
+      <div class="execution-controls">
+        <button class="btn-run" id="runBtn" onclick="runCode()">
+          <span id="runBtnIcon">▶️</span>
+          <span>Run Code</span>
+        </button>
+        <button class="btn-ai-generate" id="aiGenerateBtn" onclick="openAIPrompt()" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa); border: 3px solid rgba(196, 181, 253, 0.5); padding: 0.85rem 1.8rem; border-radius: 20px; font-weight: 700; font-size: 1.05rem; color: white; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'VT323', monospace; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 5px 20px rgba(139, 92, 246, 0.5), 0 0 20px rgba(167, 139, 250, 0.3); text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); margin-left: 0.5rem; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap;" title="Ask AI to write code for you!" onmouseover="this.style.transform='translateY(-3px) scale(1.03)'; this.style.background='linear-gradient(135deg, #c4b5fd, #a78bfa)'; this.style.boxShadow='0 8px 30px rgba(139, 92, 246, 0.7), 0 0 35px rgba(167, 139, 250, 0.6)'; this.style.textShadow='0 0 15px rgba(255, 255, 255, 0.8)';" onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.background='linear-gradient(135deg, #8b5cf6, #a78bfa)'; this.style.boxShadow='0 5px 20px rgba(139, 92, 246, 0.5), 0 0 20px rgba(167, 139, 250, 0.3)'; this.style.textShadow='0 0 10px rgba(255, 255, 255, 0.6)';">
+          <span>🤖</span>
+          <span>Write Code</span>
+        </button>
+        <button class="btn-ai-help" id="aiHelpBtn" onclick="getAIHelp()" style="background: linear-gradient(135deg, #c4b5fd, #a78bfa); border: 3px solid rgba(236, 72, 153, 0.4); padding: 0.85rem 1.8rem; border-radius: 20px; font-weight: 700; font-size: 1.05rem; color: white; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'VT323', monospace; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 5px 20px rgba(196, 181, 253, 0.5), 0 0 20px rgba(236, 72, 153, 0.3); text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); margin-left: 0.5rem; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap;" title="Get AI coding help" onmouseover="this.style.transform='translateY(-3px) scale(1.03)'; this.style.background='linear-gradient(135deg, #e9d5ff, #c4b5fd)'; this.style.boxShadow='0 8px 30px rgba(196, 181, 253, 0.7), 0 0 35px rgba(236, 72, 153, 0.6)'; this.style.textShadow='0 0 15px rgba(255, 255, 255, 0.8)';" onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.background='linear-gradient(135deg, #c4b5fd, #a78bfa)'; this.style.boxShadow='0 5px 20px rgba(196, 181, 253, 0.5), 0 0 20px rgba(236, 72, 153, 0.3)'; this.style.textShadow='0 0 10px rgba(255, 255, 255, 0.6)';">
+          <span>✨</span>
+          <span>Improve</span>
+        </button>
+        <button class="btn-ai-explain" id="aiExplainBtn" onclick="explainCode()" style="background: rgba(167, 139, 250, 0.15); border: 3px solid #a78bfa; padding: 0.85rem 1.8rem; border-radius: 20px; font-weight: 700; font-size: 1.05rem; color: #ffffff; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'VT323', monospace; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 0 15px rgba(167, 139, 250, 0.3); text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); margin-left: 0.5rem; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap;" title="Explain this code" onmouseover="this.style.transform='translateY(-3px) scale(1.03)'; this.style.background='linear-gradient(135deg, #a78bfa, #8b5cf6)'; this.style.boxShadow='0 5px 20px rgba(167, 139, 250, 0.6), 0 0 25px rgba(139, 92, 246, 0.5)'; this.style.textShadow='0 0 15px rgba(255, 255, 255, 0.8)';" onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.background='rgba(167, 139, 250, 0.15)'; this.style.boxShadow='0 0 15px rgba(167, 139, 250, 0.3)'; this.style.textShadow='0 0 10px rgba(255, 255, 255, 0.6)';">
+          <span>🔍</span>
+          <span>Explain</span>
+        </button>
+        <button class="btn-import-graphics" id="importGraphicsBtn" onclick="openGraphicsImport()" style="background: linear-gradient(135deg, #ec4899, #f472b6); border: 3px solid rgba(236, 72, 153, 0.5); padding: 0.85rem 1.8rem; border-radius: 20px; font-weight: 700; font-size: 1.05rem; color: white; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'VT323', monospace; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 5px 20px rgba(236, 72, 153, 0.5), 0 0 20px rgba(244, 114, 182, 0.3); text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); margin-left: 0.5rem; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap;" title="Import graphics from Graphics Maker" onmouseover="this.style.transform='translateY(-3px) scale(1.03)'; this.style.background='linear-gradient(135deg, #f472b6, #ec4899)'; this.style.boxShadow='0 8px 30px rgba(236, 72, 153, 0.7), 0 0 35px rgba(244, 114, 182, 0.6)'; this.style.textShadow='0 0 15px rgba(255, 255, 255, 0.8)';" onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.background='linear-gradient(135deg, #ec4899, #f472b6)'; this.style.boxShadow='0 5px 20px rgba(236, 72, 153, 0.5), 0 0 20px rgba(244, 114, 182, 0.3)'; this.style.textShadow='0 0 10px rgba(255, 255, 255, 0.6)';">
+          <span>🎨</span>
+          <span>Import Graphics</span>
+        </button>
+        <button class="btn-download" id="downloadBtn" onclick="downloadCode()" style="background: linear-gradient(135deg, #10b981, #059669); border: 3px solid rgba(16, 185, 129, 0.5); padding: 0.85rem 1.8rem; border-radius: 20px; font-weight: 700; font-size: 1.05rem; color: white; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'VT323', monospace; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 5px 20px rgba(16, 185, 129, 0.5), 0 0 20px rgba(5, 150, 105, 0.3); text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); margin-left: 0.5rem; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap;" title="Download your code to run locally" onmouseover="this.style.transform='translateY(-3px) scale(1.03)'; this.style.background='linear-gradient(135deg, #34d399, #10b981)'; this.style.boxShadow='0 8px 30px rgba(16, 185, 129, 0.7), 0 0 35px rgba(5, 150, 105, 0.6)'; this.style.textShadow='0 0 15px rgba(255, 255, 255, 0.8)';" onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.background='linear-gradient(135deg, #10b981, #059669)'; this.style.boxShadow='0 5px 20px rgba(16, 185, 129, 0.5), 0 0 20px rgba(5, 150, 105, 0.3)'; this.style.textShadow='0 0 10px rgba(255, 255, 255, 0.6)';">
+          <span>💾</span>
+          <span>Download</span>
+        </button>
+        <button class="btn-share" id="shareBtn" onclick="openShareModal()" style="background: linear-gradient(135deg, #f59e0b, #d97706); border: 3px solid rgba(245, 158, 11, 0.5); padding: 0.85rem 1.8rem; border-radius: 20px; font-weight: 700; font-size: 1.05rem; color: white; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'VT323', monospace; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 5px 20px rgba(245, 158, 11, 0.5), 0 0 20px rgba(217, 119, 6, 0.3); text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); margin-left: 0.5rem; display: flex; align-items: center; gap: 0.6rem; white-space: nowrap;" title="Share your code to the Gallery" onmouseover="this.style.transform='translateY(-3px) scale(1.03)'; this.style.background='linear-gradient(135deg, #fbbf24, #f59e0b)'; this.style.boxShadow='0 8px 30px rgba(245, 158, 11, 0.7), 0 0 35px rgba(217, 119, 6, 0.6)'; this.style.textShadow='0 0 15px rgba(255, 255, 255, 0.8)';" onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.background='linear-gradient(135deg, #f59e0b, #d97706)'; this.style.boxShadow='0 5px 20px rgba(245, 158, 11, 0.5), 0 0 20px rgba(217, 119, 6, 0.3)'; this.style.textShadow='0 0 10px rgba(255, 255, 255, 0.6)';">
+          <span>🚀</span>
+          <span>Share to Gallery</span>
+        </button>
+        <span class="execution-status" id="executionStatus"></span>
+        <span class="execution-time" id="executionTime"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graphics Import Modal -->
+  <div id="graphicsImportModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 14, 39, 0.95); z-index: 10000; backdrop-filter: blur(10px);">
+    <div style="position: relative; max-width: 900px; margin: 3rem auto; background: rgba(10, 14, 39, 0.98); border: 3px solid rgba(139, 92, 246, 0.5); border-radius: 20px; padding: 2rem; box-shadow: 0 10px 50px rgba(139, 92, 246, 0.4);">
+      <button onclick="closeGraphicsImport()" style="position: absolute; top: 1rem; right: 1rem; background: transparent; border: 2px solid rgba(236, 72, 153, 0.5); color: #f472b6; font-size: 1.5rem; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; transition: all 0.3s; font-family: 'VT323', monospace;">✕</button>
+      
+      <h2 style="color: #a78bfa; font-family: 'Press Start 2P', cursive; font-size: 1.5rem; margin-bottom: 1rem; text-shadow: 0 0 20px rgba(167, 139, 250, 0.8);">🎨 Import Your Graphics</h2>
+      <p style="color: #c4b5fd; margin-bottom: 2rem; font-size: 1.1rem; text-shadow: 0 0 10px rgba(196, 181, 253, 0.6);">Load pixel art you created in the Graphics Maker!</p>
+      
+      <div id="savedGraphicsList" style="max-height: 400px; overflow-y: auto; margin-bottom: 1.5rem;">
+        <!-- Saved graphics will be listed here -->
+      </div>
+      
+      <div style="display: flex; gap: 1rem; justify-content: center;">
+        <button onclick="window.open('/graphics-maker', '_blank')" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa); border: 2px solid rgba(167, 139, 250, 0.5); color: white; padding: 0.8rem 1.5rem; border-radius: 15px; font-family: 'VT323', monospace; font-size: 1.1rem; cursor: pointer; transition: all 0.3s; text-shadow: 0 0 10px rgba(255, 255, 255, 0.6);">
+          Open Graphics Maker 🚀
+        </button>
+        <button onclick="closeGraphicsImport()" style="background: transparent; border: 2px solid rgba(167, 139, 250, 0.3); color: #a78bfa; padding: 0.8rem 1.5rem; border-radius: 15px; font-family: 'VT323', monospace; font-size: 1.1rem; cursor: pointer; transition: all 0.3s;">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share to Gallery Modal -->
+  <div id="shareModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 14, 39, 0.95); z-index: 10000; backdrop-filter: blur(10px);">
+    <div style="position: relative; max-width: 600px; margin: 3rem auto; background: rgba(10, 14, 39, 0.98); border: 3px solid rgba(245, 158, 11, 0.5); border-radius: 20px; padding: 2rem; box-shadow: 0 10px 50px rgba(245, 158, 11, 0.4);">
+      <button onclick="closeShareModal()" style="position: absolute; top: 1rem; right: 1rem; background: transparent; border: 2px solid rgba(245, 158, 11, 0.5); color: #f59e0b; font-size: 1.5rem; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; transition: all 0.3s; font-family: 'VT323', monospace;">✕</button>
+      
+      <h2 style="color: #f59e0b; font-family: 'Press Start 2P', cursive; font-size: 1.5rem; margin-bottom: 1rem; text-shadow: 0 0 20px rgba(245, 158, 11, 0.8);">🚀 Share to Gallery</h2>
+      <p style="color: #fbbf24; margin-bottom: 2rem; font-size: 1.1rem; text-shadow: 0 0 10px rgba(251, 191, 36, 0.6);">Upload your code to the STEM Gallery!</p>
+      
+      <div style="margin-bottom: 1.5rem;">
+        <label style="display: block; color: #fbbf24; font-weight: 600; margin-bottom: 0.5rem; font-family: 'VT323', monospace; font-size: 1.1rem;">Project Title *</label>
+        <input type="text" id="shareTitle" placeholder="Enter a catchy title..." style="width: 100%; padding: 0.8rem; background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(245, 158, 11, 0.3); border-radius: 10px; color: white; font-size: 1rem; font-family: 'VT323', monospace;">
+      </div>
+      
+      <div style="margin-bottom: 1.5rem;">
+        <label style="display: block; color: #fbbf24; font-weight: 600; margin-bottom: 0.5rem; font-family: 'VT323', monospace; font-size: 1.1rem;">Description</label>
+        <textarea id="shareDescription" placeholder="What does your code do? Why is it cool?" rows="4" style="width: 100%; padding: 0.8rem; background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(245, 158, 11, 0.3); border-radius: 10px; color: white; font-size: 1rem; font-family: 'VT323', monospace; resize: vertical;"></textarea>
+      </div>
+      
+      <div style="margin-bottom: 1.5rem;">
+        <label style="display: block; color: #fbbf24; font-weight: 600; margin-bottom: 0.5rem; font-family: 'VT323', monospace; font-size: 1.1rem;">Category</label>
+        <select id="shareCategory" style="width: 100%; padding: 0.8rem; background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(245, 158, 11, 0.3); border-radius: 10px; color: white; font-size: 1rem; font-family: 'VT323', monospace; cursor: pointer;">
+          <option value="coding">💻 Coding</option>
+          <option value="robotics">🤖 Robotics</option>
+          <option value="science">🧪 Science</option>
+          <option value="math">📐 Math</option>
+          <option value="design">🎨 Design</option>
+          <option value="engineering">⚙️ Engineering</option>
+        </select>
+      </div>
+      
+      <div style="display: flex; gap: 1rem; justify-content: center;">
+        <button onclick="shareToGallery()" style="background: linear-gradient(135deg, #f59e0b, #d97706); border: 2px solid rgba(245, 158, 11, 0.5); color: white; padding: 0.8rem 1.5rem; border-radius: 15px; font-family: 'VT323', monospace; font-size: 1.1rem; cursor: pointer; transition: all 0.3s; text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); font-weight: 700;">
+          🚀 Share Now!
+        </button>
+        <button onclick="closeShareModal()" style="background: transparent; border: 2px solid rgba(245, 158, 11, 0.3); color: #f59e0b; padding: 0.8rem 1.5rem; border-radius: 15px; font-family: 'VT323', monospace; font-size: 1.1rem; cursor: pointer; transition: all 0.3s;">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- Skulpt - Python to JavaScript with Turtle support -->
+  <script src="https://skulpt.org/js/skulpt.min.js"></script>
+  <script src="https://skulpt.org/js/skulpt-stdlib.js"></script>
+
+  <!-- Version: 3.0 - Turtle Graphics Added -->
+  <script>
+    let editor;
+    let openTabs = { 'script.py': '' };
+    let currentTab = 'script.py';
+    
+    // Check if loading a lesson challenge
+    {% if challenge %}
+    const lessonChallenge = {
+      id: {{ challenge.id }},
+      title: "{{ challenge.title }}",
+      description: `{{ challenge.description|safe }}`,
+      starterCode: `{{ challenge.starter_code|safe }}`,
+      hints: `{{ challenge.hints|safe }}`
+    };
+    {% else %}
+    const lessonChallenge = null;
+    {% endif %}
+
+    // Initialize Skulpt for Turtle Graphics (do this ONCE on page load)
+    function initSkulpt() {
+      if (typeof Sk !== 'undefined') {
+        console.log('🐢 Initializing Skulpt for Turtle Graphics...');
+        Sk.configure({
+          output: function(text) {
+            console.log('Turtle output:', text);
+          },
+          read: function(filename) {
+            if (Sk.builtinFiles === undefined || Sk.builtinFiles["files"][filename] === undefined) {
+              throw "File not found: '" + filename + "'";
+            }
+            return Sk.builtinFiles["files"][filename];
+          },
+          __future__: Sk.python3
+        });
+        console.log('✅ Skulpt initialized');
+      } else {
+        console.warn('⚠️ Skulpt not loaded yet');
+      }
+    }
+
+    // Initialize CodeMirror
+    function initEditor() {
+      editor = CodeMirror.fromTextArea(document.getElementById('codeEditor'), {
+        lineNumbers: true,
+        mode: 'python',
+        theme: 'material-darker',
+        indentUnit: 4,
+        tabSize: 4,
+        indentWithTabs: false,
+        lineWrapping: true,
+        styleActiveLine: true,
+        matchBrackets: true,
+        autoCloseBrackets: true,
+        highlightSelectionMatches: { showToken: /\w/, annotateScrollbar: true }
+      });
+
+      // Load from localStorage
+      loadFromStorage();
+
+      // Auto-save
+      editor.on('change', saveToStorage);
+
+      // Keyboard shortcuts
+      editor.setOption('extraKeys', {
+        'Ctrl-Enter': runCode,
+        'Cmd-Enter': runCode,
+        'Ctrl-S': saveToStorage,
+        'Cmd-S': saveToStorage
+      });
+      
+      // Initialize Skulpt after editor is ready
+      setTimeout(initSkulpt, 500);
+      
+      // Load challenge starter code if available
+      if (lessonChallenge && lessonChallenge.starterCode) {
+        editor.setValue(lessonChallenge.starterCode);
+        
+        // Show challenge info banner
+        const outputPanel = document.getElementById('outputPanel');
+        outputPanel.innerHTML = `
+          <div style="padding: 1rem; background: rgba(139, 92, 246, 0.1); border: 2px solid var(--accent-purple); border-radius: 8px; margin-bottom: 1rem;">
+            <h3 style="color: var(--accent-purple); margin: 0 0 0.5rem 0;">🎯 Lesson Challenge: ${lessonChallenge.title}</h3>
+            <p style="margin: 0; color: #e0f2fe;">${lessonChallenge.description}</p>
+            ${lessonChallenge.hints ? `
+              <details style="margin-top: 0.5rem;">
+                <summary style="cursor: pointer; color: var(--accent-purple); font-weight: bold;">💡 Click for Hints</summary>
+                <div style="margin-top: 0.5rem; padding: 0.5rem; background: rgba(0,0,0,0.2); border-radius: 4px;">
+                  ${lessonChallenge.hints}
+                </div>
+              </details>
+            ` : ''}
+          </div>
+          <div style="color: #10b981;">✅ Run your code to see the output here!</div>
+        `;
+        
+        // Switch to output panel to show challenge
+        switchPanel(1);
+      }
+    }
+
+    function switchPanel(index) {
+      const tabs = document.querySelectorAll('.panel-tab');
+      const contents = document.querySelectorAll('.panel-content');
+
+      tabs.forEach(t => t.classList.remove('active'));
+      contents.forEach(c => c.classList.remove('active'));
+
+      tabs[index].classList.add('active');
+      contents[index].classList.add('active');
+    }
+
+    function runCode() {
+      const code = editor.getValue();
+      const input = document.getElementById('inputPanel').value;
+      const runBtn = document.getElementById('runBtn');
+      const outputPanel = document.getElementById('outputPanel');
+      const statusSpan = document.getElementById('executionStatus');
+      const timeSpan = document.getElementById('executionTime');
+
+      // Check if code uses turtle - if so, run in browser with Skulpt
+      if (code.includes('import turtle') || code.includes('from turtle')) {
+        runTurtleCode(code);
+        return;
+      }
+      
+      // Check if code is an HTML5 game - run in Game Canvas
+      if (code.trim().startsWith('<!DOCTYPE html') || code.trim().startsWith('<html')) {
+        runGameCode(code);
+        return;
+      }
+
+      // Disable button during execution
+      runBtn.classList.add('running');
+      runBtn.disabled = true;
+      document.getElementById('runBtnIcon').innerHTML = '<div class="loading-spinner" style="display: inline-block;"></div>';
+      statusSpan.textContent = 'Running...';
+
+      const startTime = performance.now();
+
+      fetch('/api/execute-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: code,
+          input: input,
+          language: document.getElementById('languageSelector').value
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        const endTime = performance.now();
+        const duration = ((endTime - startTime) / 1000).toFixed(3);
+
+        if (data.success) {
+          outputPanel.innerHTML = '<span class="output-success">✓ Execution successful</span>\n' + 
+            (data.output ? data.output.replace(/</g, '&lt;').replace(/>/g, '&gt;') : '(no output)');
+          statusSpan.textContent = '';
+        } else {
+          outputPanel.innerHTML = '<span class="output-error">✗ Error:\n' + 
+            (data.error ? data.error.replace(/</g, '&lt;').replace(/>/g, '&gt;') : 'Unknown error') + '</span>';
+          statusSpan.textContent = '';
+        }
+
+        timeSpan.textContent = duration + 's';
+      })
+      .catch(error => {
+        outputPanel.innerHTML = '<span class="output-error">✗ Execution failed: ' + error + '</span>';
+        statusSpan.textContent = '';
+        timeSpan.textContent = '';
+      })
+      .finally(() => {
+        runBtn.classList.remove('running');
+        runBtn.disabled = false;
+        document.getElementById('runBtnIcon').innerHTML = '▶️';
+      });
+
+      switchPanel(1); // Switch to output panel
+    }
+
+    function saveToStorage() {
+      openTabs[currentTab] = editor.getValue();
+      localStorage.setItem('stem_star_code_tabs', JSON.stringify(openTabs));
+    }
+
+    function loadFromStorage() {
+      const saved = localStorage.getItem('stem_star_code_tabs');
+      if (saved) {
+        openTabs = JSON.parse(saved);
+        editor.setValue(openTabs[currentTab] || '');
+      } else {
+        openTabs[currentTab] = '';
+      }
+    }
+
+    function addNewTab() {
+      let newName = 'script_' + Date.now() + '.py';
+      openTabs[newName] = '';
+      switchToTab(newName);
+      updateTabUI();
+    }
+
+    function switchToTab(tabName) {
+      saveToStorage();
+      currentTab = tabName;
+      editor.setValue(openTabs[currentTab] || '');
+      updateTabUI();
+    }
+
+    function closeTab(closeBtn) {
+      const tab = closeBtn.parentElement;
+      const tabName = tab.dataset.file;
+
+      if (Object.keys(openTabs).length === 1) {
+        alert('Cannot close the last tab!');
+        return;
+      }
+
+      delete openTabs[tabName];
+      
+      const otherTab = Object.keys(openTabs)[0];
+      switchToTab(otherTab);
+      updateTabUI();
+    }
+
+    function updateTabUI() {
+      const tabsDiv = document.querySelector('.editor-tabs');
+      const existingTabs = tabsDiv.querySelectorAll('.editor-tab');
+      existingTabs.forEach(t => t.remove());
+
+      Object.keys(openTabs).forEach(tabName => {
+        const tab = document.createElement('div');
+        tab.className = 'editor-tab' + (tabName === currentTab ? ' active' : '');
+        tab.dataset.file = tabName;
+        tab.onclick = () => switchToTab(tabName);
+        tab.innerHTML = `
+          <span>${tabName}</span>
+          <span class="tab-close" onclick="closeTab(this); event.stopPropagation();">×</span>
+        `;
+        tabsDiv.insertBefore(tab, tabsDiv.querySelector('.new-tab-btn'));
+      });
+    }
+
+    document.getElementById('languageSelector').addEventListener('change', function() {
+      const mode = this.value === 'python' ? 'python' : 'javascript';
+      editor.setOption('mode', mode);
+    });
+
+    // AI Copilot Functions - Claude-like Helper! 🤖
+    
+    // Ask AI to write code from scratch using FREE AI templates
+    async function openAIPrompt() {
+      const userPrompt = prompt('📝 What do you want to build? Describe it to me!\n\n🎮 GAMES:\n• "flappy bird game"\n• "snake game"\n• "clicker game"\n\n🎨 INTERACTIVE:\n• "button that changes colors"\n• "animation with moving box"\n• "drawing canvas"\n\n📊 OTHER:\n• "calculator"\n• "guessing game"\n\nTell me what you want:');
+      
+      if (!userPrompt || !userPrompt.trim()) return;
+      
+      const btn = document.getElementById('aiGenerateBtn');
+      const outputPanel = document.getElementById('outputPanel');
+      
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>Writing...</span>';
+      
+      try {
+        // Call FREE AI helper directly
+        const response = await fetch('/api/ai-helper/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: userPrompt,
+            page_context: 'code_editor_generate'
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          console.log('AI Response:', data.response);
+          
+          // Try multiple patterns to extract code
+          let generatedCode = data.response;
+          
+          // Pattern 1: ```html\n...\n```
+          let codeMatch = data.response.match(/```html\n([\s\S]*?)```/);
+          if (codeMatch) {
+            generatedCode = codeMatch[1].trim();
+            console.log('Extracted with pattern 1');
+          } else {
+            // Pattern 2: ```html...```
+            codeMatch = data.response.match(/```html([\s\S]*?)```/);
+            if (codeMatch) {
+              generatedCode = codeMatch[1].trim();
+              console.log('Extracted with pattern 2');
+            } else {
+              // Pattern 3: ```...\n```
+              codeMatch = data.response.match(/```([\s\S]*?)```/);
+              if (codeMatch) {
+                generatedCode = codeMatch[1].trim();
+                console.log('Extracted with pattern 3');
+              } else {
+                console.log('Using raw response');
+                // If no code blocks, check if it's already HTML
+                if (data.response.includes('<!DOCTYPE html>') || data.response.includes('<html>')) {
+                  generatedCode = data.response;
+                } else {
+                  // Remove the "Here's your code!" message if present
+                  generatedCode = data.response.replace(/Here's your code!.*?\n\n/s, '').trim();
+                }
+              }
+            }
+          }
+          
+          console.log('Final code length:', generatedCode.length);
+          
+          // Validate we got actual code
+          if (generatedCode.length < 50 || (!generatedCode.includes('<') && !generatedCode.includes('html'))) {
+            alert('Hmm, something went wrong. The AI returned: ' + data.response.substring(0, 200));
+            return;
+          }
+          
+          switchPanel(2);
+          outputPanel.innerHTML = `
+            <div style="color: #00d4ff; font-weight: 600; margin-bottom: 1rem;">🤖 Here's your code! ✨</div>
+            <pre style="background: rgba(0, 0, 0, 0.3); padding: 1rem; border-radius: 10px; color: #e0f2fe; overflow-x: auto; max-height: 400px; margin-bottom: 1rem;"><code>${escapeHtml(generatedCode)}</code></pre>
+            <div style="display: flex; gap: 0.5rem;">
+              <button onclick="insertGeneratedCode(\`${escapeForJs(generatedCode)}\`)" style="background: linear-gradient(135deg, #10b981, #00d4ff); color: white; padding: 0.7rem 1.5rem; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-family: 'Orbitron', sans-serif;">📋 Insert Into Editor</button>
+              <button onclick="downloadCode(\`${escapeForJs(generatedCode)}\`)" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa); color: white; padding: 0.7rem 1.5rem; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-family: 'Orbitron', sans-serif;">💾 Download HTML</button>
+            </div>
+          `;
+        } else {
+          console.error('API returned error:', data);
+          alert('Sorry, I couldn\'t generate code right now. Error: ' + (data.error || 'Unknown'));
+        }
+      } catch (error) {
+        console.error('AI Generate error:', error);
+        alert('Connection error. Please try again!');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🤖</span><span>Write Code</span>';
+      }
+    }
+    
+    // Helper functions for code display
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    function escapeForJs(text) {
+      return text.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+    }
+    
+    function downloadCode(code) {
+      const blob = new Blob([code], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'my_project.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      alert('✅ Downloaded! Open my_project.html in your browser to see it!');
+    }
+    
+    function insertGeneratedCode(code) {
+      if (!code) return;
+      
+      if (confirm('This will replace your current code. Continue?')) {
+        editor.setValue(code);
+        switchPanel(0); // Switch back to code editor
+        alert('✅ Code inserted! Click "Run Code" to try it out!');
+      }
+    }
+    
+    async function getAIHelp() {
+      const code = editor.getValue();
+      const btn = document.getElementById('aiHelpBtn');
+      const outputPanel = document.getElementById('outputPanel');
+      
+      if (!code.trim()) {
+        alert('Write some code first, and I\'ll help you improve it! 😊');
+        return;
+      }
+      
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>Thinking...</span>';
+      
+      try {
+        const response = await fetch('/api/ai-helper/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: `Hey! I'm a kid learning to code. Can you look at my code and help me make it better? Be encouraging and explain things simply!\n\n\`\`\`python\n${code}\n\`\`\``,
+            page_context: 'code_editor'
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          switchPanel(2);
+          outputPanel.innerHTML = `
+            <div style="color: #a78bfa; font-weight: 600; margin-bottom: 1rem;">✨ Your Friendly AI Coding Buddy Says:</div>
+            <div style="color: #e0f2fe; line-height: 1.7;">${formatAIResponse(data.response)}</div>
+          `;
+        } else {
+          alert('Sorry, I\'m having trouble connecting. Try again! 🔄');
+        }
+      } catch (error) {
+        console.error('AI Help error:', error);
+        alert('Connection error. Please try again!');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✨</span><span>Improve</span>';
+      }
+    }
+    
+    async function explainCode() {
+      const code = editor.getValue();
+      const btn = document.getElementById('aiExplainBtn');
+      const outputPanel = document.getElementById('outputPanel');
+      
+      if (!code.trim()) {
+        alert('Write some code first, and I\'ll explain what it does! 📖');
+        return;
+      }
+      
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>Reading...</span>';
+      
+      try {
+        const response = await fetch('/api/ai-helper/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: `Hey! I'm learning to code and I wrote this. Can you explain what my code does in a super friendly way? Pretend you're my coding friend explaining it! Use simple words and maybe some emojis.\n\n\`\`\`python\n${code}\n\`\`\``,
+            page_context: 'code_editor'
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          switchPanel(2);
+          outputPanel.innerHTML = `
+            <div style="color: #7dd3fc; font-weight: 600; margin-bottom: 1rem;">🔍 Let me break down what your code does:</div>
+            <div style="color: #e0f2fe; line-height: 1.7;">${formatAIResponse(data.response)}</div>
+          `;
+        } else {
+          alert('Sorry, I couldn\'t explain right now. Try again! 🔄');
+        }
+      } catch (error) {
+        console.error('AI Explain error:', error);
+        alert('Connection error. Please try again!');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔍</span><span>Explain</span>';
+      }
+    }
+    
+    // AI ASSISTANT PANEL FUNCTIONS
+    async function sendAIMessage() {
+      const input = document.getElementById('aiInput');
+      const message = input.value.trim();
+      
+      if (!message) return;
+      
+      // Add user message to chat
+      addAIMessage('user', message);
+      input.value = '';
+      
+      // Get current code for context - ALWAYS include it!
+      const code = editor.getValue();
+      let fullMessage = message;
+      
+      // 🔥 ALWAYS include current code if it exists (so AI can modify it)
+      if (code.trim()) {
+        // Detect code type
+        let codeType = 'html';
+        if (code.includes('import turtle') || code.includes('def ')) {
+          codeType = 'python';
+        } else if (code.includes('<canvas') || code.includes('<!DOCTYPE')) {
+          codeType = 'html';
+        }
+        
+        fullMessage += `\n\n📝 Here's my current code (modify this if needed):\n\`\`\`${codeType}\n${code}\`\`\``;
+      }
+      
+      // Show typing indicator
+      addAIMessage('assistant', '...', 'typing');
+      
+      try {
+        console.log('📤 Sending message to AI:', fullMessage);
+        const response = await fetch('/api/ai-helper/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: fullMessage,
+            page_context: 'code_editor_chat'
+          })
+        });
+        
+        console.log('📥 Response status:', response.status);
+        const data = await response.json();
+        console.log('📦 Response data:', data);
+        console.log('🔍 data.success:', data.success);
+        console.log('🔍 data.response:', data.response);
+        console.log('🔍 data.error:', data.error);
+        
+        // Remove typing indicator
+        const typingMsg = document.querySelector('.ai-msg-typing');
+        if (typingMsg) typingMsg.remove();
+        
+        if (data.success === true) {
+          console.log('✅ Adding AI response:', data.response);
+          addAIMessage('assistant', data.response);
+          
+          // 🔥 NEW: Automatically extract and insert code into editor
+          const extractedCode = extractCodeFromResponse(data.response);
+          if (extractedCode) {
+            console.log('📝 Code detected in response! Automatically updating editor...');
+            editor.setValue(extractedCode);
+            showCodeUpdateNotification();
+            
+            // 🔥 AUTO-RUN: Automatically run the updated code so user sees changes
+            setTimeout(() => {
+              console.log('🎮 Auto-running updated code...');
+              runCode();
+            }, 500); // Small delay for user to see the notification
+          }
+        } else {
+          console.log('❌ Data.success is false or undefined');
+          const errorMsg = data.error || 'Sorry, I had trouble understanding that. Try asking in a different way!';
+          addAIMessage('assistant', `❌ ${errorMsg}`);
+          console.error('❌ AI Error:', data.error);
+        }
+      } catch (error) {
+        console.error('⚠️ Fetch error:', error);
+        const typingMsg = document.querySelector('.ai-msg-typing');
+        if (typingMsg) typingMsg.remove();
+        addAIMessage('assistant', '⚠️ Connection error. Please try again!');
+      }
+    }
+    
+    // Extract code from AI response (supports multiple code block formats)
+    function extractCodeFromResponse(response) {
+      if (!response) return null;
+      
+      // Try to extract code blocks in order of priority
+      const patterns = [
+        /```html\s*\n([\s\S]*?)```/i,       // ```html\n...\n```
+        /```python\s*\n([\s\S]*?)```/i,     // ```python\n...\n```
+        /```javascript\s*\n([\s\S]*?)```/i, // ```javascript\n...\n```
+        /```\s*\n([\s\S]*?)```/,             // ```\n...\n```
+        /```([\s\S]*?)```/                   // ```...```
+      ];
+      
+      for (const pattern of patterns) {
+        const match = response.match(pattern);
+        if (match && match[1]) {
+          const code = match[1].trim();
+          // Only extract if it's substantial code (more than 50 chars)
+          if (code.length > 50) {
+            console.log('✅ Extracted code with pattern:', pattern);
+            return code;
+          }
+        }
+      }
+      
+      // Check if the entire response looks like code (starts with <html>, <!DOCTYPE, etc.)
+      if (response.includes('<!DOCTYPE html>') || response.includes('<html>')) {
+        console.log('✅ Response appears to be HTML code');
+        return response.trim();
+      }
+      
+      console.log('ℹ️ No code block found in response');
+      return null;
+    }
+    
+    // Show a visual notification when code is updated
+    function showCodeUpdateNotification() {
+      // Create notification element
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #10b981, #00d4ff);
+        color: white;
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 1rem;
+        z-index: 10000;
+        box-shadow: 0 8px 32px rgba(0, 212, 255, 0.4);
+        animation: slideInDown 0.3s ease-out;
+        text-align: center;
+      `;
+      notification.innerHTML = '✨ Code Editor Updated! ✨';
+      document.body.appendChild(notification);
+      
+      // Remove after 3 seconds with fade out
+      setTimeout(() => {
+        notification.style.animation = 'slideOutUp 0.3s ease-in';
+        setTimeout(() => notification.remove(), 300);
+      }, 3000);
+    }
+    
+    // Clear chat history
+    async function clearChatHistory() {
+      if (!confirm('Clear all conversation history? This cannot be undone.')) {
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/clear-chat-history', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          // Clear chat messages from UI
+          const messagesDiv = document.getElementById('aiMessages');
+          messagesDiv.innerHTML = `
+            <div class="ai-welcome" style="text-align: center; padding: 2rem; color: #7dd3fc;">
+              <h3 style="color: #00d4ff; margin-bottom: 0.5rem;">🤖 Your AI Coding Buddy</h3>
+              <p style="margin: 0.5rem 0;">Chat history cleared! Start a fresh conversation.</p>
+              <p style="font-size: 0.85rem; opacity: 0.7;">Ask me anything about coding!</p>
+            </div>
+          `;
+          console.log('✅ Chat history cleared successfully');
+        } else {
+          alert('❌ Failed to clear chat history');
+        }
+      } catch (error) {
+        console.error('Error clearing chat history:', error);
+        alert('❌ Error clearing chat history. Please try again.');
+      }
+    }
+    
+    function quickAsk(question) {
+      document.getElementById('aiInput').value = question;
+      sendAIMessage();
+    }
+    
+    // Image upload and management
+    let uploadedImages = [];
+    
+    function toggleImageManager() {
+      const manager = document.getElementById('imageManager');
+      manager.style.display = manager.style.display === 'none' ? 'block' : 'none';
+    }
+    
+    async function uploadImages(files) {
+      if (!files || files.length === 0) return;
+      
+      const formData = new FormData();
+      for (let file of files) {
+        formData.append('images', file);
+      }
+      
+      try {
+        const response = await fetch('/api/upload-images', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          uploadedImages = data.images;
+          displayImages();
+          toggleImageManager();
+          alert(`✅ Uploaded ${data.images.length} image(s)! You can now ask AI to use them in games.`);
+        } else {
+          alert('❌ Upload failed: ' + data.error);
+        }
+      } catch (error) {
+        console.error('Upload error:', error);
+        alert('❌ Error uploading images');
+      }
+    }
+    
+    function displayImages() {
+      const imageList = document.getElementById('imageList');
+      
+      if (uploadedImages.length === 0) {
+        imageList.innerHTML = '<div style="text-align: center; color: #7dd3fc; font-size: 0.85rem; padding: 1rem; grid-column: 1/-1;">No images uploaded yet</div>';
+        return;
+      }
+      
+      imageList.innerHTML = uploadedImages.map((img, index) => `
+        <div style="position: relative; background: rgba(0,0,0,0.3); border-radius: 6px; overflow: hidden; border: 2px solid rgba(0, 212, 255, 0.3); cursor: pointer;" onclick="copyImagePath('${img.url}')" title="Click to copy path">
+          <img src="${img.url}" style="width: 100%; height: 80px; object-fit: cover;">
+          <div style="position: absolute; top: 2px; right: 2px;">
+            <button onclick="event.stopPropagation(); deleteImage(${index})" style="background: rgba(239, 68, 68, 0.9); border: none; color: white; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 0.7rem;">✕</button>
+          </div>
+          <div style="padding: 0.3rem; font-size: 0.7rem; color: #7dd3fc; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${img.name}</div>
+        </div>
+      `).join('');
+    }
+    
+    function copyImagePath(url) {
+      navigator.clipboard.writeText(url);
+      alert('📋 Image path copied! You can paste it in your message to AI.');
+    }
+    
+    async function deleteImage(index) {
+      if (!confirm('Delete this image?')) return;
+      
+      const img = uploadedImages[index];
+      
+      try {
+        const response = await fetch('/api/delete-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: img.filename })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          uploadedImages.splice(index, 1);
+          displayImages();
+        } else {
+          alert('❌ Delete failed: ' + data.error);
+        }
+      } catch (error) {
+        console.error('Delete error:', error);
+        alert('❌ Error deleting image');
+      }
+    }
+    
+    // Load uploaded images on page load
+    async function loadUploadedImages() {
+      try {
+        const response = await fetch('/api/get-images');
+        const data = await response.json();
+        
+        if (data.success) {
+          uploadedImages = data.images;
+          if (uploadedImages.length > 0) {
+            displayImages();
+          }
+        }
+      } catch (error) {
+        console.error('Error loading images:', error);
+      }
+    }
+    
+    // Load images when page loads
+    window.addEventListener('load', loadUploadedImages);
+    
+    // Resizable panels functionality
+    (function initResize() {
+      const resizeHandle = document.getElementById('resizeHandle');
+      const editorSection = document.getElementById('editorSection');
+      const container = document.querySelector('.editor-container');
+      let isResizing = false;
+      
+      resizeHandle.addEventListener('mousedown', (e) => {
+        isResizing = true;
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+        e.preventDefault();
+      });
+      
+      document.addEventListener('mousemove', (e) => {
+        if (!isResizing) return;
+        
+        const containerRect = container.getBoundingClientRect();
+        const newWidth = e.clientX - containerRect.left;
+        const containerWidth = containerRect.width;
+        
+        // Constrain between 20% and 80% of container width
+        const minWidth = containerWidth * 0.2;
+        const maxWidth = containerWidth * 0.8;
+        
+        if (newWidth >= minWidth && newWidth <= maxWidth) {
+          const percentage = (newWidth / containerWidth) * 100;
+          editorSection.style.flex = `0 0 ${percentage}%`;
+        }
+      });
+      
+      document.addEventListener('mouseup', () => {
+        if (isResizing) {
+          isResizing = false;
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+        }
+      });
+    })();
+    
+    function addAIMessage(role, content, extraClass = '') {
+      const messagesDiv = document.getElementById('aiMessages');
+      const msgDiv = document.createElement('div');
+      
+      const isUser = role === 'user';
+      msgDiv.className = `ai-message ${extraClass}`;
+      msgDiv.style.cssText = `
+        margin-bottom: 1rem;
+        padding: 0.8rem;
+        border-radius: 8px;
+        background: ${isUser ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1))' : 'rgba(0, 212, 255, 0.1)'};
+        border: 1px solid ${isUser ? 'rgba(16, 185, 129, 0.3)' : 'rgba(0, 212, 255, 0.2)'};
+        animation: slideIn 0.3s ease-out;
+      `;
+      
+      const header = document.createElement('div');
+      header.style.cssText = 'font-size: 0.75rem; color: #7dd3fc; margin-bottom: 0.5rem; font-weight: 600;';
+      header.textContent = isUser ? '👤 You' : '🤖 AI Assistant';
+      
+      const body = document.createElement('div');
+      body.style.cssText = 'color: #e0f2fe; line-height: 1.6; font-size: 0.9rem;';
+      body.innerHTML = formatAIResponse(content);
+      
+      msgDiv.appendChild(header);
+      msgDiv.appendChild(body);
+      
+      // Check if code in response, add action buttons
+      let codeMatch = null;
+      let extractedCode = '';
+      let isHtmlGame = false;
+      
+      // Check for HTML game code
+      if (!isUser && content.includes('```html')) {
+        codeMatch = content.match(/```(?:html)?\n([\s\S]*?)```/);
+        if (codeMatch) {
+          extractedCode = codeMatch[1].trim();
+          isHtmlGame = true;
+        }
+      }
+      
+      // Check for Python code
+      if (!isUser && !codeMatch && content.includes('```python')) {
+        codeMatch = content.match(/```(?:python)?\n([\s\S]*?)```/);
+        if (codeMatch) {
+          extractedCode = codeMatch[1].trim();
+        }
+      }
+      
+      if (codeMatch && extractedCode) {
+        const btnContainer = document.createElement('div');
+        btnContainer.style.cssText = 'margin-top: 0.8rem; display: flex; gap: 0.5rem; flex-wrap: wrap;';
+        
+        // Preview button
+        const previewBtn = document.createElement('button');
+        previewBtn.textContent = isHtmlGame ? '👁️ Preview Game' : '👁️ Preview Code';
+        previewBtn.style.cssText = 'background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem;';
+        previewBtn.onclick = () => showCodePreview(extractedCode);
+        
+        // Insert button
+        const insertBtn = document.createElement('button');
+        insertBtn.textContent = isHtmlGame ? '📋 Insert Game' : '📋 Insert Code';
+        insertBtn.style.cssText = 'background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem;';
+        insertBtn.onclick = () => {
+          if (confirm('Replace your current code with this?')) {
+            editor.setValue(extractedCode);
+            switchPanel(0);
+            alert(isHtmlGame ? '✅ Game inserted into editor!' : '✅ Code inserted into editor!');
+          }
+        };
+        
+        // Insert & Run button
+        const runBtn = document.createElement('button');
+        runBtn.textContent = isHtmlGame ? '🎮 Play Game!' : '🚀 Insert & Run';
+        runBtn.style.cssText = 'background: linear-gradient(135deg, #f97316, #ea580c); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem;';
+        runBtn.onclick = () => {
+          editor.setValue(extractedCode);
+          setTimeout(() => runCode(), 300);
+        };
+        
+        btnContainer.appendChild(previewBtn);
+        btnContainer.appendChild(insertBtn);
+        btnContainer.appendChild(runBtn);
+        
+        // Add Fullscreen button for HTML games
+        if (isHtmlGame) {
+          const fullscreenBtn = document.createElement('button');
+          fullscreenBtn.textContent = '🎮 Play Fullscreen';
+          fullscreenBtn.style.cssText = 'background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem;';
+          fullscreenBtn.onclick = () => {
+            sessionStorage.setItem('currentGame', extractedCode);
+            sessionStorage.setItem('gameTitle', 'Awesome Game');
+            window.open('/game-player', '_blank');
+          };
+          btnContainer.appendChild(fullscreenBtn);
+        }
+        
+        msgDiv.appendChild(btnContainer);
+        
+        // AUTO-RUN CODE! 🚀
+        // If it's turtle graphics code or HTML game, automatically insert and run it
+        if (extractedCode.includes('import turtle') || extractedCode.includes('from turtle')) {
+          console.log('🐢 Auto-running turtle code!');
+          setTimeout(() => {
+            editor.setValue(extractedCode);
+            setTimeout(() => runCode(), 300);
+          }, 800);
+        } else if (isHtmlGame) {
+          console.log('🎮 Auto-running HTML game!');
+          setTimeout(() => {
+            editor.setValue(extractedCode);
+            setTimeout(() => runCode(), 300);
+          }, 800);
+        }
+      }
+      
+      messagesDiv.appendChild(msgDiv);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+    
+    function formatAIResponse(response) {
+      // Format code blocks
+      response = response.replace(/```(.*?)```/gs, '<pre style="background: rgba(0,0,0,0.3); padding: 0.8rem; border-radius: 8px; margin: 0.5rem 0; border: 1px solid rgba(0, 212, 255, 0.2); overflow-x: auto;"><code>$1</code></pre>');
+      
+      // Format inline code
+      response = response.replace(/`([^`]+)`/g, '<code style="background: rgba(0, 212, 255, 0.2); padding: 0.2rem 0.4rem; border-radius: 4px; color: #7dd3fc;">$1</code>');
+      
+      // Format line breaks
+      response = response.replace(/\n/g, '<br>');
+      
+      // Format bold text
+      response = response.replace(/\*\*(.*?)\*\*/g, '<strong style="color: #00d4ff;">$1</strong>');
+      
+      return response;
+    }
+    
+    function showCodePreview(code) {
+      // Create overlay
+      const overlay = document.createElement('div');
+      overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        animation: fadeIn 0.3s;
+      `;
+      
+      // Create preview box
+      const previewBox = document.createElement('div');
+      previewBox.style.cssText = `
+        background: linear-gradient(135deg, #1a1f3a 0%, #0a0e27 100%);
+        border: 2px solid rgba(0, 212, 255, 0.3);
+        border-radius: 12px;
+        padding: 1.5rem;
+        max-width: 80%;
+        max-height: 80%;
+        overflow: auto;
+        box-shadow: 0 10px 40px rgba(0, 212, 255, 0.3);
+      `;
+      
+      const header = document.createElement('div');
+      header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(0, 212, 255, 0.2);';
+      header.innerHTML = '<h3 style="color: #00d4ff; margin: 0;">👁️ Code Preview</h3>';
+      
+      const closeBtn = document.createElement('button');
+      closeBtn.textContent = '✖';
+      closeBtn.style.cssText = 'background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.3rem 0.7rem; border-radius: 4px; cursor: pointer; font-weight: bold;';
+      closeBtn.onclick = () => overlay.remove();
+      header.appendChild(closeBtn);
+      
+      const codeDisplay = document.createElement('pre');
+      codeDisplay.style.cssText = `
+        background: rgba(0, 0, 0, 0.3);
+        padding: 1rem;
+        border-radius: 8px;
+        color: #e0f2fe;
+        font-family: 'Courier New', monospace;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      `;
+      codeDisplay.textContent = code;
+      
+      const footer = document.createElement('div');
+      footer.style.cssText = 'margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(0, 212, 255, 0.2); display: flex; gap: 0.5rem;';
+      
+      const copyBtn = document.createElement('button');
+      copyBtn.textContent = '📋 Copy Code';
+      copyBtn.style.cssText = 'background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 6px; cursor: pointer; font-weight: 600;';
+      copyBtn.onclick = () => {
+        navigator.clipboard.writeText(code);
+        copyBtn.textContent = '✅ Copied!';
+        setTimeout(() => copyBtn.textContent = '📋 Copy Code', 2000);
+      };
+      
+      const insertBtn = document.createElement('button');
+      insertBtn.textContent = '📥 Insert Into Editor';
+      insertBtn.style.cssText = 'background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 6px; cursor: pointer; font-weight: 600;';
+      insertBtn.onclick = () => {
+        editor.setValue(code);
+        overlay.remove();
+        switchPanel(0);
+        alert('✅ Code inserted into editor!');
+      };
+      
+      footer.appendChild(copyBtn);
+      footer.appendChild(insertBtn);
+      
+      previewBox.appendChild(header);
+      previewBox.appendChild(codeDisplay);
+      previewBox.appendChild(footer);
+      overlay.appendChild(previewBox);
+      
+      document.body.appendChild(overlay);
+      
+      // Click outside to close
+      overlay.onclick = (e) => {
+        if (e.target === overlay) overlay.remove();
+      };
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', initEditor);
+
+    // ==================== GRAPHICS IMPORT FUNCTIONALITY ====================
+    
+    function openGraphicsImport() {
+      const modal = document.getElementById('graphicsImportModal');
+      modal.style.display = 'block';
+      loadSavedGraphics();
+    }
+    
+    function closeGraphicsImport() {
+      const modal = document.getElementById('graphicsImportModal');
+      modal.style.display = 'none';
+    }
+    
+    function loadSavedGraphics() {
+      const listContainer = document.getElementById('savedGraphicsList');
+      
+      // Try to get saved pixel art from localStorage
+      const savedGraphics = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key.startsWith('pixelArt_')) {
+          try {
+            const data = JSON.parse(localStorage.getItem(key));
+            savedGraphics.push({ key, data, timestamp: data.timestamp || Date.now() });
+          } catch (e) {
+            console.error('Error parsing saved graphic:', e);
+          }
+        }
+      }
+      
+      if (savedGraphics.length === 0) {
+        listContainer.innerHTML = `
+          <div style="text-align: center; padding: 3rem; color: #c4b5fd;">
+            <div style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">🎨</div>
+            <h3 style="color: #a78bfa; margin-bottom: 0.5rem; font-family: 'VT323', monospace; font-size: 1.3rem;">No Graphics Found</h3>
+            <p style="font-size: 1.1rem; text-shadow: 0 0 10px rgba(196, 181, 253, 0.5);">Create some pixel art in the Graphics Maker first!</p>
+            <button onclick="window.open('/graphics-maker', '_blank')" style="margin-top: 1rem; background: linear-gradient(135deg, #8b5cf6, #a78bfa); border: 2px solid rgba(167, 139, 250, 0.5); color: white; padding: 0.8rem 1.5rem; border-radius: 15px; font-family: 'VT323', monospace; font-size: 1.1rem; cursor: pointer; transition: all 0.3s; text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); box-shadow: 0 5px 20px rgba(139, 92, 246, 0.4);">
+              Go to Graphics Maker 🚀
+            </button>
+          </div>
+        `;
+        return;
+      }
+      
+      // Sort by timestamp (most recent first)
+      savedGraphics.sort((a, b) => b.timestamp - a.timestamp);
+      
+      listContainer.innerHTML = savedGraphics.map((item, index) => {
+        const { key, data } = item;
+        const gridSize = data.gridSize || 16;
+        const pixels = data.pixels || [];
+        const name = key.replace('pixelArt_', '').replace(/_/g, ' ');
+        const timestamp = new Date(data.timestamp || Date.now()).toLocaleString();
+        
+        // Generate preview canvas
+        const canvasId = `preview_${index}`;
+        
+        return `
+          <div style="background: rgba(10, 14, 39, 0.8); border: 2px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; transition: all 0.3s;" onmouseover="this.style.borderColor='rgba(139, 92, 246, 0.6)'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='rgba(139, 92, 246, 0.3)'; this.style.transform='translateY(0)';">
+            <div style="display: flex; gap: 1.5rem; align-items: center;">
+              <div style="flex-shrink: 0;">
+                <canvas id="${canvasId}" width="128" height="128" style="border: 2px solid rgba(167, 139, 250, 0.4); border-radius: 8px; background: white; image-rendering: pixelated; image-rendering: -moz-crisp-edges; image-rendering: crisp-edges;"></canvas>
+              </div>
+              <div style="flex: 1;">
+                <h4 style="color: #a78bfa; margin: 0 0 0.5rem 0; font-family: 'VT323', monospace; font-size: 1.3rem; text-shadow: 0 0 10px rgba(167, 139, 250, 0.6);">${name}</h4>
+                <p style="color: #c4b5fd; margin: 0 0 0.3rem 0; font-size: 0.95rem; text-shadow: 0 0 8px rgba(196, 181, 253, 0.5);">Size: ${gridSize}×${gridSize} pixels</p>
+                <p style="color: rgba(196, 181, 253, 0.6); margin: 0; font-size: 0.85rem;">Saved: ${timestamp}</p>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <button onclick="insertGraphicAsArray('${key}')" style="background: linear-gradient(135deg, #10b981, #059669); border: 2px solid rgba(16, 185, 129, 0.5); color: white; padding: 0.6rem 1.2rem; border-radius: 10px; font-family: 'VT323', monospace; font-size: 1rem; cursor: pointer; transition: all 0.3s; white-space: nowrap; text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); box-shadow: 0 3px 15px rgba(16, 185, 129, 0.4);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 5px 20px rgba(16, 185, 129, 0.6)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 3px 15px rgba(16, 185, 129, 0.4)';">
+                  📥 Insert as Array
+                </button>
+                <button onclick="insertGraphicAsASCII('${key}')" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9); border: 2px solid rgba(139, 92, 246, 0.5); color: white; padding: 0.6rem 1.2rem; border-radius: 10px; font-family: 'VT323', monospace; font-size: 1rem; cursor: pointer; transition: all 0.3s; white-space: nowrap; text-shadow: 0 0 10px rgba(255, 255, 255, 0.6); box-shadow: 0 3px 15px rgba(139, 92, 246, 0.4);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 5px 20px rgba(139, 92, 246, 0.6)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 3px 15px rgba(139, 92, 246, 0.4)';">
+                  🎨 Insert as ASCII
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      // Draw previews after DOM is updated
+      setTimeout(() => {
+        savedGraphics.forEach((item, index) => {
+          drawGraphicPreview(`preview_${index}`, item.data.pixels, item.data.gridSize);
+        });
+      }, 0);
+    }
+    
+    function drawGraphicPreview(canvasId, pixels, gridSize) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      
+      const ctx = canvas.getContext('2d');
+      const canvasSize = 128;
+      const pixelSize = canvasSize / gridSize;
+      
+      ctx.clearRect(0, 0, canvasSize, canvasSize);
+      
+      for (let y = 0; y < gridSize; y++) {
+        for (let x = 0; x < gridSize; x++) {
+          const color = pixels[y] && pixels[y][x] ? pixels[y][x] : 'transparent';
+          if (color !== 'transparent') {
+            ctx.fillStyle = color;
+            ctx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
+          }
+        }
+      }
+    }
+    
+    function insertGraphicAsArray(key) {
+      const data = JSON.parse(localStorage.getItem(key));
+      const pixels = data.pixels;
+      const gridSize = data.gridSize || 16;
+      
+      const arrayCode = `# Pixel art imported from Graphics Maker
+# Size: ${gridSize}x${gridSize}
+pixel_art = ${JSON.stringify(pixels, null, 2)}
+
+# Example: Display the pixel art (requires a graphics library)
+# You can use this array to draw your pixel art in a game or animation!
+`;
+      
+      const currentCode = editor.getValue();
+      const cursorPos = editor.getCursor();
+      
+      if (currentCode.trim() === '') {
+        editor.setValue(arrayCode);
+      } else {
+        editor.replaceRange('\n\n' + arrayCode, { line: editor.lastLine() + 1, ch: 0 });
+      }
+      
+      closeGraphicsImport();
+      
+      // Show success message
+      showSuccessMessage('✅ Pixel art inserted as array!');
+    }
+    
+    function insertGraphicAsASCII(key) {
+      const data = JSON.parse(localStorage.getItem(key));
+      const pixels = data.pixels;
+      const gridSize = data.gridSize || 16;
+      
+      // Convert pixel art to ASCII representation
+      let asciiArt = '# ASCII Art from Graphics Maker\n';
+      asciiArt += '# ' + '═'.repeat(gridSize) + '\n';
+      
+      for (let y = 0; y < gridSize; y++) {
+        asciiArt += '# ';
+        for (let x = 0; x < gridSize; x++) {
+          const color = pixels[y] && pixels[y][x] ? pixels[y][x] : 'transparent';
+          if (color === 'transparent' || color === '#ffffff') {
+            asciiArt += ' ';
+          } else {
+            asciiArt += '█';
+          }
+        }
+        asciiArt += '\n';
+      }
+      asciiArt += '# ' + '═'.repeat(gridSize) + '\n';
+      
+      const currentCode = editor.getValue();
+      
+      if (currentCode.trim() === '') {
+        editor.setValue(asciiArt);
+      } else {
+        editor.replaceRange('\n\n' + asciiArt, { line: editor.lastLine() + 1, ch: 0 });
+      }
+      
+      closeGraphicsImport();
+      
+      // Show success message
+      showSuccessMessage('✅ Pixel art inserted as ASCII art!');
+    }
+    
+    function showSuccessMessage(message) {
+      const msgDiv = document.createElement('div');
+      msgDiv.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        font-family: 'VT323', monospace;
+        font-size: 1.2rem;
+        z-index: 10001;
+        box-shadow: 0 5px 25px rgba(16, 185, 129, 0.5);
+        animation: slideInRight 0.3s ease-out;
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+      `;
+      msgDiv.textContent = message;
+      document.body.appendChild(msgDiv);
+      
+      setTimeout(() => {
+        msgDiv.style.animation = 'slideOutRight 0.3s ease-out';
+        setTimeout(() => msgDiv.remove(), 300);
+      }, 3000);
+    }
+    
+    // Close modal when clicking outside
+    document.addEventListener('click', (e) => {
+      const modal = document.getElementById('graphicsImportModal');
+      if (e.target === modal) {
+        closeGraphicsImport();
+      }
+      
+      const shareModalEl = document.getElementById('shareModal');
+      if (e.target === shareModalEl) {
+        closeShareModal();
+      }
+    });
+
+    // Download Code Function
+    function downloadCode() {
+      const code = editor.getValue();
+      const language = document.getElementById('languageSelector').value;
+      const extension = language === 'python' ? '.py' : '.js';
+      const filename = 'my_program' + extension;
+      
+      const blob = new Blob([code], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      showSuccessMessage('💾 Code downloaded! You can now run it locally.');
+    }
+
+    // Share Modal Functions
+    function openShareModal() {
+      const code = editor.getValue();
+      
+      if (!code.trim()) {
+        alert('⚠️ Please write some code before sharing!');
+        return;
+      }
+      
+      document.getElementById('shareModal').style.display = 'block';
+    }
+
+    function closeShareModal() {
+      document.getElementById('shareModal').style.display = 'none';
+      document.getElementById('shareTitle').value = '';
+      document.getElementById('shareDescription').value = '';
+      document.getElementById('shareCategory').value = 'coding';
+    }
+
+    async function shareToGallery() {
+      const title = document.getElementById('shareTitle').value.trim();
+      const description = document.getElementById('shareDescription').value.trim();
+      const category = document.getElementById('shareCategory').value;
+      const code = editor.getValue();
+      const language = document.getElementById('languageSelector').value;
+      
+      if (!title) {
+        alert('⚠️ Please enter a project title!');
+        return;
+      }
+      
+      if (!code.trim()) {
+        alert('⚠️ No code to share!');
+        return;
+      }
+      
+      // Create a text file with the code
+      const blob = new Blob([code], { type: 'text/plain' });
+      const formData = new FormData();
+      const extension = language === 'python' ? '.py' : '.js';
+      const filename = title.replace(/[^a-z0-9]/gi, '_').toLowerCase() + extension;
+      
+      formData.append('file', blob, filename);
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('category', category);
+      
+      try {
+        const response = await fetch('/upload-project', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          closeShareModal();
+          showSuccessMessage('🎉 Code shared to gallery successfully!');
+          
+          // Ask if they want to view it
+          setTimeout(() => {
+            if (confirm('✨ Your code is now in the gallery! Want to see it?')) {
+              window.location.href = '/gallery';
+            }
+          }, 1000);
+        } else {
+          alert('❌ Upload failed: ' + data.message);
+        }
+      } catch (error) {
+        console.error('Upload error:', error);
+        alert('❌ Error sharing to gallery. Please try again!');
+      }
+    }
+
+    // ========================================
+    // TURTLE GRAPHICS EXECUTION
+    // ========================================
+    
+    function runTurtleCode(code) {
+      console.log('🐢 Running turtle code in browser with Skulpt...');
+      
+      // Check if Skulpt is loaded
+      if (typeof Sk === 'undefined') {
+        console.error('❌ Skulpt is not loaded!');
+        alert('❌ Turtle graphics library not loaded. Please refresh the page.');
+        return;
+      }
+      
+      const runBtn = document.getElementById('runBtn');
+      const statusSpan = document.getElementById('executionStatus');
+      const timeSpan = document.getElementById('executionTime');
+      const turtleStatus = document.getElementById('turtleStatus');
+      const outputPanel = document.getElementById('outputPanel');
+      
+      // Switch to turtle panel
+      switchPanel(2);
+      
+      // Get canvas
+      const canvas = document.getElementById('turtleCanvas');
+      if (!canvas) {
+        console.error('❌ Turtle canvas not found!');
+        alert('❌ Turtle canvas not found. Please refresh the page.');
+        return;
+      }
+      
+      // Clear canvas and set white background
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Show status
+      runBtn.classList.add('running');
+      runBtn.disabled = true;
+      document.getElementById('runBtnIcon').innerHTML = '<div class="loading-spinner" style="display: inline-block;"></div>';
+      statusSpan.textContent = 'Running turtle...';
+      turtleStatus.style.display = 'block';
+      turtleStatus.textContent = '🐢 Turtle is drawing...';
+      turtleStatus.style.background = 'rgba(16, 185, 129, 0.9)';
+      
+      const startTime = performance.now();
+      
+      console.log('🎨 Setting up turtle canvas for this run...');
+      
+      // Set up turtle canvas (Skulpt already configured on page load)
+      Sk.TurtleGraphics = Sk.TurtleGraphics || {};
+      Sk.TurtleGraphics.target = 'turtleCanvas';
+      Sk.TurtleGraphics.width = 600;
+      Sk.TurtleGraphics.height = 400;
+      
+      console.log('🚀 Executing turtle code...');
+      console.log('Code:', code.substring(0, 100) + '...');
+      
+      // Run the code
+      Sk.misceval.asyncToPromise(function() {
+        return Sk.importMainWithBody("<stdin>", false, code, true);
+      }).then(
+        function(module) {
+          // Success! Wait a moment for drawing to complete
+          setTimeout(() => {
+            const endTime = performance.now();
+            const duration = ((endTime - startTime) / 1000).toFixed(3);
+            
+            console.log('✅ Turtle code executed successfully in ' + duration + 's');
+            console.log('✅ Module result:', module);
+            
+            statusSpan.textContent = '';
+            timeSpan.textContent = duration + 's';
+            turtleStatus.textContent = '✅ Drawing complete!';
+            
+            // Check if anything was actually drawn
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let hasDrawing = false;
+            let pixelCount = 0;
+            for (let i = 0; i < imageData.data.length; i += 4) {
+              // Check if any pixel is not white (255, 255, 255)
+              if (imageData.data[i] !== 255 || imageData.data[i+1] !== 255 || imageData.data[i+2] !== 255) {
+                hasDrawing = true;
+                pixelCount++;
+              }
+            }
+            
+            console.log('🎨 Non-white pixels found:', pixelCount);
+            
+            if (!hasDrawing) {
+              console.warn('⚠️ Warning: No drawing detected on canvas!');
+              turtleStatus.textContent = '⚠️ Code ran but no drawing appeared. Try adding t.speed(0) and check console for errors.';
+              turtleStatus.style.background = 'rgba(245, 158, 11, 0.9)';
+            }
+            
+            setTimeout(() => {
+              turtleStatus.style.display = 'none';
+            }, 3000);
+          }, 200); // Wait 200ms for drawing to render
+        },
+        function(err) {
+          // Error
+          console.error('❌ Turtle error:', err);
+          statusSpan.textContent = '';
+          turtleStatus.textContent = '❌ Error: ' + err.toString();
+          turtleStatus.style.background = 'rgba(220, 53, 69, 0.9)';
+          
+          // Also show in output panel
+          const outputPanel = document.getElementById('outputPanel');
+          outputPanel.innerHTML = '<span class="output-error">✗ Turtle Error:\n' + 
+            err.toString().replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>';
+        }
+      ).finally(function() {
+        runBtn.classList.remove('running');
+        runBtn.disabled = false;
+        document.getElementById('runBtnIcon').innerHTML = '▶️';
+      });
+    }
+    
+    // ========================================
+    // GAME CANVAS EXECUTION
+    // ========================================
+    
+    let gameFrame = null;
+    
+    function runGameCode(htmlCode) {
+      console.log('🎮 Running game in Game Canvas...');
+      console.log('🎮 HTML Code preview:', htmlCode.substring(0, 200) + '...');
+      
+      const runBtn = document.getElementById('runBtn');
+      const gameStatus = document.getElementById('gameStatus');
+      const gameInstructions = document.getElementById('gameInstructions');
+      
+      // Switch to game panel
+      console.log('🎮 Switching to Game Canvas panel (index 3)...');
+      switchPanel(3);
+      
+      // Hide instructions
+      if (gameInstructions) gameInstructions.style.display = 'none';
+      
+      // Show status
+      runBtn.classList.add('running');
+      runBtn.disabled = true;
+      document.getElementById('runBtnIcon').innerHTML = '<div class="loading-spinner" style="display: inline-block;"></div>';
+      gameStatus.style.display = 'block';
+      gameStatus.textContent = '🎮 Loading game...';
+      
+      // Remove old iframe if exists
+      if (gameFrame) {
+        gameFrame.remove();
+        gameFrame = null;
+      }
+      
+      // Create iframe for game (FULLSCREEN in container)
+      gameFrame = document.createElement('iframe');
+      gameFrame.id = 'gameFrame';
+      gameFrame.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; background: #0a0e1b;';
+      gameFrame.setAttribute('tabindex', '0'); // Make iframe focusable
+      
+      // Find the game container
+      const gameContainer = document.getElementById('gameContainer');
+      gameContainer.appendChild(gameFrame);
+      
+      console.log('📝 Writing game HTML to iframe...');
+      console.log('HTML length:', htmlCode.length);
+      
+      // Write the game HTML to iframe
+      const iframeDoc = gameFrame.contentDocument || gameFrame.contentWindow.document;
+      iframeDoc.open();
+      iframeDoc.write(htmlCode);
+      iframeDoc.close();
+      
+      console.log('✅ HTML written to iframe');
+      
+      // Focus the iframe so keyboard events work
+      setTimeout(() => {
+        gameFrame.focus();
+        gameFrame.contentWindow.focus();
+        console.log('🎯 Iframe focused for keyboard input');
+      }, 100);
+      
+      // Store game in sessionStorage for fullscreen player
+      sessionStorage.setItem('currentGame', htmlCode);
+      sessionStorage.setItem('gameTitle', 'Awesome Game');
+      
+      // Update status
+      setTimeout(() => {
+        gameStatus.style.display = 'block';
+        gameStatus.innerHTML = '🎮 Click on the game to play! <button onclick="openFullscreenGame()" style="background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; border: none; padding: 0.4rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; margin-left: 1rem; font-size: 0.9rem;">🎮 Play Fullscreen</button>';
+        gameStatus.style.top = '20px';
+        gameStatus.style.left = '50%';
+        gameStatus.style.transform = 'translateX(-50%)';
+        gameStatus.style.maxWidth = '90%';
+        
+        runBtn.classList.remove('running');
+        runBtn.disabled = false;
+        document.getElementById('runBtnIcon').innerHTML = '▶️';
+        
+        // Don't auto-hide if it has the fullscreen button
+      }, 500);
+      
+      // Add click handler to focus iframe when clicked
+      gameFrame.addEventListener('load', function() {
+        gameFrame.addEventListener('click', function() {
+          gameFrame.contentWindow.focus();
+          console.log('🎯 Game focused on click');
+        });
+      });
+      
+      console.log('✅ Game loaded successfully');
+    }
+    
+    function stopGame() {
+      if (gameFrame) {
+        gameFrame.remove();
+        gameFrame = null;
+        document.getElementById('gameInstructions').style.display = 'block';
+        console.log('⏹️ Game stopped');
+      }
+    }
+    
+    function openFullscreenGame() {
+      const gameCode = sessionStorage.getItem('currentGame');
+      if (gameCode) {
+        window.open('/game-player', '_blank');
+      } else {
+        alert('No game loaded yet!');
+      }
+    }
+  </script>
+  
+  <style>
+    @keyframes slideInRight {
+      from { transform: translateX(400px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    @keyframes slideOutRight {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(400px); opacity: 0; }
+    }
+    
+    @keyframes slideInDown {
+      from { 
+        transform: translateX(-50%) translateY(-100px); 
+        opacity: 0; 
+      }
+      to { 
+        transform: translateX(-50%) translateY(0); 
+        opacity: 1; 
+      }
+    }
+    
+    @keyframes slideOutUp {
+      from { 
+        transform: translateX(-50%) translateY(0); 
+        opacity: 1; 
+      }
+      to { 
+        transform: translateX(-50%) translateY(-100px); 
+        opacity: 0; 
+      }
+    }
+  </style>
+  
+  <!-- AI Helper Chatbot -->
+  {% include '_chatbot_include.html' %}
+</body>
+</html>
+

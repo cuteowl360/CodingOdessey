@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0; overflow:hidden; background:#4ec0ca;">
+    <canvas id="game" width="400" height="600"></canvas>
+    <div style="position:absolute; top:20px; left:50%; transform:translateX(-50%); color:white; font-size:32px; font-family:Arial; text-shadow:2px 2px 4px rgba(0,0,0,0.5);" id="score">Score: 0</div>
+    
+    <script>
+        let canvas = document.getElementById('game');
+        let ctx = canvas.getContext('2d');
+        
+        // Bird 🐦
+        let bird = {
+            x: 80,
+            y: 250,
+            size: 25,
+            velocity: 0,
+            gravity: 0.5,
+            jump: -8
+        };
+        
+        // Pipes
+        let pipes = [];
+        let pipeWidth = 60;
+        let pipeGap = 180;
+        let pipeSpeed = 2;
+        let frameCount = 0;
+        let score = 0;
+        let gameOver = false;
+        
+        // Tap to flap! 🐤
+        document.addEventListener('click', function() {
+            if (!gameOver) {
+                bird.velocity = bird.jump;
+            } else {
+                // Restart game
+                bird.y = 250;
+                bird.velocity = 0;
+                pipes = [];
+                score = 0;
+                frameCount = 0;
+                gameOver = false;
+            }
+        });
+        
+        // Add new pipes
+        function addPipe() {
+            let height = Math.random() * (canvas.height - pipeGap - 100) + 50;
+            pipes.push({
+                x: canvas.width,
+                top: height,
+                bottom: height + pipeGap
+            });
+        }
+        
+        // Game loop 🎮
+        function gameLoop() {
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'white';
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Game Over!', canvas.width/2, canvas.height/2);
+                ctx.font = '24px Arial';
+                ctx.fillText('Click to restart', canvas.width/2, canvas.height/2 + 40);
+                return;
+            }
+            
+            // Clear screen
+            ctx.fillStyle = '#4ec0ca';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Update bird
+            bird.velocity += bird.gravity;
+            bird.y += bird.velocity;
+            
+            // Draw bird 🐦
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(bird.x, bird.y, bird.size, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Eye
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(bird.x + 8, bird.y - 5, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Add pipes
+            frameCount++;
+            if (frameCount % 90 === 0) addPipe();
+            
+            // Update and draw pipes
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                let pipe = pipes[i];
+                pipe.x -= pipeSpeed;
+                
+                // Draw top pipe
+                ctx.fillStyle = '#2ecc71';
+                ctx.fillRect(pipe.x, 0, pipeWidth, pipe.top);
+                
+                // Draw bottom pipe
+                ctx.fillRect(pipe.x, pipe.bottom, pipeWidth, canvas.height - pipe.bottom);
+                
+                // Check collision
+                if (bird.x + bird.size > pipe.x && bird.x - bird.size < pipe.x + pipeWidth) {
+                    if (bird.y - bird.size < pipe.top || bird.y + bird.size > pipe.bottom) {
+                        gameOver = true;
+                    }
+                }
+                
+                // Score point
+                if (pipe.x + pipeWidth < bird.x && !pipe.scored) {
+                    score++;
+                    pipe.scored = true;
+                    document.getElementById('score').textContent = 'Score: ' + score;
+                }
+                
+                // Remove off-screen pipes
+                if (pipe.x + pipeWidth < 0) pipes.splice(i, 1);
+            }
+            
+            // Check if bird hit ground or ceiling
+            if (bird.y + bird.size > canvas.height || bird.y - bird.size < 0) {
+                gameOver = true;
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Start game! 🚀
+        gameLoop();
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Coding Odyssey</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    .dashboard-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+    
+    .dashboard-header {
+      background: rgba(10, 14, 39, 0.6);
+      border-radius: 15px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      backdrop-filter: blur(15px);
+    }
+    
+    .welcome-text {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #00d4ff;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+    }
+    
+    .student-name {
+      color: #00d4ff;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+    }
+    
+    .level-badge {
+      display: inline-block;
+      background: rgba(0, 212, 255, 0.1);
+      color: #00d4ff;
+      padding: 0.5rem 1.5rem;
+      border-radius: 50px;
+      font-weight: 600;
+      margin-top: 1rem;
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+      background: rgba(10, 14, 39, 0.6);
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      border-radius: 15px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s;
+      backdrop-filter: blur(15px);
+    }
+    
+    .stat-card:hover {
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+      border-color: rgba(0, 212, 255, 0.6);
+    }
+    
+    .stat-number {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #00d4ff;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+    }
+    
+    .stat-label {
+      color: rgba(0, 212, 255, 0.7);
+      margin-top: 0.5rem;
+      font-size: 0.95rem;
+    }
+    
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #00d4ff;
+      margin-top: 2rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    }
+    
+    .section-title::before {
+      content: '';
+      width: 4px;
+      height: 1.5rem;
+      background: #00d4ff;
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+    }
+    
+    .xp-bar {
+      background: rgba(10, 14, 39, 0.6);
+      border-radius: 10px;
+      height: 30px;
+      overflow: hidden;
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      margin: 1rem 0;
+      backdrop-filter: blur(15px);
+    }
+    
+    .xp-progress {
+      background: linear-gradient(90deg, #00d4ff, #a78bfa);
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0a0e27;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: width 0.3s;
+      box-shadow: 0 0 15px rgba(0, 212, 255, 0.5);
+    }
+    
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 1rem;
+    }
+    
+    .badge-item {
+      background: rgba(10, 14, 39, 0.6);
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(15px);
+    }
+    
+    .badge-item:hover {
+      box-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
+      border-color: rgba(0, 212, 255, 0.6);
+    }
+    
+    .badge-emoji {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+    
+    .badge-name {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #00d4ff;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: rgba(0, 212, 255, 0.7);
+    }
+    
+    .empty-state-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+    
+    .btn-primary-custom {
+      padding: 0.75rem 1.5rem;
+      background: rgba(0, 212, 255, 0.1);
+      color: #00d4ff;
+      border: 1px solid rgba(0, 212, 255, 0.5);
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-decoration: none;
+      display: inline-block;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+    
+    .btn-primary-custom:hover {
+      box-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
+      border-color: rgba(0, 212, 255, 0.8);
+      color: #00d4ff;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">
+        <span class="brand-text">Coding Odyssey</span>
+        <span class="brand-subtext">Science & Creation</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link active" href="{{ url_for('dashboard') }}">📊 Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('topics') }}">📚 Topics</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('gallery') }}">🖼️ Gallery</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('graphics_maker') }}">🎨 Graphics Maker</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">💻 Code Editor</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('profile', username=current_user.username) }}">👤 Profile</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">🚪 Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+    <!-- Welcome Section -->
+    <div class="dashboard-header">
+      <div class="welcome-text">
+        Welcome back, <span class="student-name">{{ current_user.first_name }}! 👋</span>
+      </div>
+      <p style="color: rgba(0, 212, 255, 0.7); margin-bottom: 0.5rem; font-size: 1.1rem; text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.6);">Your learning hub awaits!</p>
+      <p style="color: rgba(0, 212, 255, 0.5); margin-bottom: 1rem; font-size: 0.9rem; text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.6);">Explore learning topics, track progress, and showcase your projects</p>
+      
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+        <div class="level-badge">
+          ⭐ Level {{ current_user.level }} • {{ current_user.total_xp }} XP
+        </div>
+        <div class="level-badge" style="background: rgba(167, 139, 250, 0.1); border-color: rgba(167, 139, 250, 0.3); color: #a78bfa; text-shadow: 0 0 10px rgba(167, 139, 250, 0.3);">
+          🏆 {{ badges_earned|length }} Badges
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number">{{ current_user.total_xp }}</div>
+        <div class="stat-label">Total XP Earned</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ current_user.level }}</div>
+        <div class="stat-label">Current Level</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ badges_earned|length }}</div>
+        <div class="stat-label">Badges Earned</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ workshops_enrolled|length }}</div>
+        <div class="stat-label">Topics Started</div>
+      </div>
+    </div>
+
+    <!-- XP Progress -->
+    <h3 style="color: #00d4ff; margin-top: 2rem; text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);">Progress to Next Level</h3>
+    <div class="xp-bar">
+      <div class="xp-progress" style="width: {{ current_user.get_current_xp_percent() }}%">
+        {{ current_user.current_xp }}/500 XP
+      </div>
+    </div>
+
+    <!-- Badges Section -->
+    <div class="section-title">Your Achievements 🏆</div>
+    {% if badges_earned %}
+      <div class="badges-grid">
+        {% for badge in badges_earned %}
+          <div class="badge-item" title="{{ badge.description }}">
+            <div class="badge-emoji">{{ badge.icon_emoji }}</div>
+            <div class="badge-name">{{ badge.name }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">🎯</div>
+        <p>No badges yet. Complete learning topics and projects to earn badges!</p>
+        <a href="{{ url_for('topics') }}" class="btn-primary-custom" style="margin-top: 1rem;">Start Learning</a>
+      </div>
+    {% endif %}
+
+    <!-- Recent Projects -->
+    <div class="section-title">Recent Projects 📚</div>
+    {% if recent_projects %}
+      <div class="row">
+        {% for project in recent_projects %}
+          <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card" style="border: 2px solid rgba(0, 212, 255, 0.3); border-radius: 15px; height: 100%; background: rgba(10, 14, 39, 0.6); backdrop-filter: blur(15px);">
+              <div class="card-body">
+                <h5 class="card-title" style="color: #00d4ff; text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);">{{ project.title }}</h5>
+                <p class="card-text" style="color: #e0f2fe; font-size: 0.9rem; text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.6);">{{ project.description[:100] }}...</p>
+                <div style="margin-top: 1rem;">
+                  <span class="badge" style="background-color: rgba(0, 212, 255, 0.2); color: #00d4ff; text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.6);">{{ project.status.value }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">📝</div>
+        <p style="text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 255, 255, 0.6);">No projects yet. Attend a workshop and submit your work!</p>
+        <a href="{{ url_for('topics') }}" class="btn-primary-custom" style="margin-top: 1rem;">Explore Topics</a>
+      </div>
+    {% endif %}
+
+    <!-- Navigation Grid -->
+    <div class="section-title">Quick Navigation 🚀</div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+      <a href="{{ url_for('topics') }}" style="text-decoration: none;">
+        <div style="background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(0, 212, 255, 0.3); border-radius: 15px; padding: 2rem; text-align: center; transition: all 0.3s; backdrop-filter: blur(15px); cursor: pointer; height: 100%;" onmouseover="this.style.boxShadow='0 0 30px rgba(0, 212, 255, 0.4)'; this.style.borderColor='rgba(0, 212, 255, 0.6)'" onmouseout="this.style.boxShadow=''; this.style.borderColor='rgba(0, 212, 255, 0.3)'">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">📚</div>
+          <h4 style="color: #00d4ff; margin-bottom: 0.5rem; text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);">Learning Topics</h4>
+          <p style="color: rgba(0, 212, 255, 0.6); font-size: 0.9rem; margin: 0;">Explore new topics</p>
+        </div>
+      </a>
+      <a href="{{ url_for('gallery') }}" style="text-decoration: none;">
+        <div style="background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(167, 139, 250, 0.3); border-radius: 15px; padding: 2rem; text-align: center; transition: all 0.3s; backdrop-filter: blur(15px); cursor: pointer; height: 100%;" onmouseover="this.style.boxShadow='0 0 30px rgba(167, 139, 250, 0.4)'; this.style.borderColor='rgba(167, 139, 250, 0.6)'" onmouseout="this.style.boxShadow=''; this.style.borderColor='rgba(167, 139, 250, 0.3)'">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">🖼️</div>
+          <h4 style="color: #a78bfa; margin-bottom: 0.5rem; text-shadow: 0 0 10px rgba(167, 139, 250, 0.3);">Gallery</h4>
+          <p style="color: rgba(167, 139, 250, 0.6); font-size: 0.9rem; margin: 0;">View student projects</p>
+        </div>
+      </a>
+      <a href="{{ url_for('leaderboard') }}" style="text-decoration: none;">
+        <div style="background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(251, 191, 36, 0.3); border-radius: 15px; padding: 2rem; text-align: center; transition: all 0.3s; backdrop-filter: blur(15px); cursor: pointer; height: 100%;" onmouseover="this.style.boxShadow='0 0 30px rgba(251, 191, 36, 0.4)'; this.style.borderColor='rgba(251, 191, 36, 0.6)'" onmouseout="this.style.boxShadow=''; this.style.borderColor='rgba(251, 191, 36, 0.3)'">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">🏆</div>
+          <h4 style="color: #fbbf24; margin-bottom: 0.5rem; text-shadow: 0 0 10px rgba(251, 191, 36, 0.3);">Leaderboard</h4>
+          <p style="color: rgba(251, 191, 36, 0.6); font-size: 0.9rem; margin: 0;">See top performers</p>
+        </div>
+      </a>
+      <a href="{{ url_for('badges_page') }}" style="text-decoration: none;">
+        <div style="background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(34, 197, 94, 0.3); border-radius: 15px; padding: 2rem; text-align: center; transition: all 0.3s; backdrop-filter: blur(15px); cursor: pointer; height: 100%;" onmouseover="this.style.boxShadow='0 0 30px rgba(34, 197, 94, 0.4)'; this.style.borderColor='rgba(34, 197, 94, 0.6)'" onmouseout="this.style.boxShadow=''; this.style.borderColor='rgba(34, 197, 94, 0.3)'">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">🏅</div>
+          <h4 style="color: #22c55e; margin-bottom: 0.5rem; text-shadow: 0 0 10px rgba(34, 197, 94, 0.3);">All Badges</h4>
+          <p style="color: rgba(34, 197, 94, 0.6); font-size: 0.9rem; margin: 0;">View achievements</p>
+        </div>
+      </a>
+      <a href="{{ url_for('code_editor') }}" style="text-decoration: none;">
+        <div style="background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(0, 212, 255, 0.3); border-radius: 15px; padding: 2rem; text-align: center; transition: all 0.3s; backdrop-filter: blur(15px); cursor: pointer; height: 100%;" onmouseover="this.style.boxShadow='0 0 30px rgba(0, 212, 255, 0.4)'; this.style.borderColor='rgba(0, 212, 255, 0.6)'" onmouseout="this.style.boxShadow=''; this.style.borderColor='rgba(0, 212, 255, 0.3)'">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">💻</div>
+          <h4 style="color: #00d4ff; margin-bottom: 0.5rem; text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);">Code Editor</h4>
+          <p style="color: rgba(0, 212, 255, 0.6); font-size: 0.9rem; margin: 0;">Write & test code</p>
+        </div>
+      </a>
+      <a href="{{ url_for('edit_profile') }}" style="text-decoration: none;">
+        <div style="background: rgba(10, 14, 39, 0.6); border: 2px solid rgba(167, 139, 250, 0.3); border-radius: 15px; padding: 2rem; text-align: center; transition: all 0.3s; backdrop-filter: blur(15px); cursor: pointer; height: 100%;" onmouseover="this.style.boxShadow='0 0 30px rgba(167, 139, 250, 0.4)'; this.style.borderColor='rgba(167, 139, 250, 0.6)'" onmouseout="this.style.boxShadow=''; this.style.borderColor='rgba(167, 139, 250, 0.3)'">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">⚙️</div>
+          <h4 style="color: #a78bfa; margin-bottom: 0.5rem; text-shadow: 0 0 10px rgba(167, 139, 250, 0.3);">Edit Profile</h4>
+          <p style="color: rgba(167, 139, 250, 0.6); font-size: 0.9rem; margin: 0;">Customize settings</p>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

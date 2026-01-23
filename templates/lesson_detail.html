@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ lesson.title }} - Coding Odyssey</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <!-- Floating Planets Background -->
+  <div class="floating-animals">
+    <div class="animal animal-shark"></div>
+    <div class="animal animal-monkey"></div>
+    <div class="animal animal-duck"></div>
+    <div class="animal animal-bird"></div>
+    <div class="animal animal-crab"></div>
+    <div class="animal"></div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">
+        <span class="brand-text">Coding Odyssey</span>
+        <span class="brand-subtext">Science & Creation</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('home') }}">Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('topics') }}">Topics</a>
+          </li>
+          {% if current_user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('leaderboard') }}">Leaderboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+          </li>
+          {% else %}
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('login') }}">Login</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('register') }}">Sign Up</a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Lesson Content -->
+  <section class="py-5">
+    <div class="container">
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert" style="border-radius: 0; border-left: 4px solid var(--accent-purple);">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      
+      <!-- Breadcrumb -->
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb" style="background: rgba(139, 92, 246, 0.1); padding: 1rem; border-radius: 0;">
+          <li class="breadcrumb-item"><a href="{{ url_for('topics') }}" style="color: var(--accent-purple); text-decoration: none; text-shadow: 0 0 8px rgba(167, 139, 250, 0.6);">Topics</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('topics') }}" style="color: var(--accent-purple); text-decoration: none; text-shadow: 0 0 8px rgba(167, 139, 250, 0.6);">{{ topic.title }}</a></li>
+          <li class="breadcrumb-item active" aria-current="page" style="color: var(--text-primary);">Lesson {{ lesson.order }}</li>
+        </ol>
+      </nav>
+
+      <!-- Lesson Header -->
+      <div class="text-center mb-4">
+        <h1 class="hero-title" style="font-size: 2rem;">{{ lesson.title }}</h1>
+        <p class="hero-subtitle">Lesson {{ lesson.order }} of {{ total_lessons }}</p>
+        
+        <!-- Progress Bar -->
+        <div class="progress" style="height: 8px; background: rgba(139, 92, 246, 0.2); border-radius: 0;">
+          <div class="progress-bar" style="width: {{ (lesson.order / total_lessons * 100)|int }}%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple)); box-shadow: 0 0 10px rgba(167, 139, 250, 0.6);"></div>
+        </div>
+        
+        <p class="small text-muted mt-2">
+          <i class="bi bi-clock"></i> {{ lesson.duration_minutes }} minutes
+          {% if current_user.is_authenticated %}
+          | <span style="color: var(--accent-purple);">⚡ +{{ lesson.xp_reward }} XP</span>
+          {% endif %}
+        </p>
+      </div>
+
+      <!-- Video Player -->
+      <div class="row justify-content-center mb-4">
+        <div class="col-lg-10">
+          <div class="feature-card p-4">
+            <div class="ratio ratio-16x9 mb-3" style="border-radius: 0; overflow: hidden; box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);">
+              {% if 'youtube.com' in lesson.video_url or 'youtu.be' in lesson.video_url %}
+                {% if 'youtu.be' in lesson.video_url %}
+                  {% set video_id = lesson.video_url.split('/')[-1] %}
+                {% else %}
+                  {% set video_id = lesson.video_url.split('v=')[-1].split('&')[0] %}
+                {% endif %}
+                <iframe src="https://www.youtube.com/embed/{{ video_id }}" 
+                        title="{{ lesson.title }}" 
+                        frameborder="0" 
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                        allowfullscreen>
+                </iframe>
+              {% else %}
+                <video controls width="100%" style="border-radius: 0;">
+                  <source src="{{ lesson.video_url }}" type="video/mp4">
+                  Your browser does not support the video tag.
+                </video>
+              {% endif %}
+            </div>
+
+            <!-- Lesson Description -->
+            <h3 class="card-title mt-4">About This Lesson</h3>
+            <p class="card-description">{{ lesson.description }}</p>
+
+            {% if lesson.learning_objectives %}
+            <h4 class="card-title mt-4" style="font-size: 1.2rem;">What You'll Learn</h4>
+            <div class="card-description">
+              {{ lesson.learning_objectives|safe }}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Challenge Section -->
+      {% if lesson.challenge_description %}
+      <div class="row justify-content-center mb-4">
+        <div class="col-lg-10">
+          <div class="feature-card p-4" style="border-left: 4px solid var(--accent-purple);">
+            <h3 class="card-title" style="color: var(--accent-purple);">🎯 Try It Yourself!</h3>
+            <p class="card-description">{{ lesson.challenge_description }}</p>
+            
+            <div class="d-grid gap-2 mt-3">
+              <a href="{{ url_for('code_editor') }}?challenge={{ lesson.id }}" 
+                 class="btn btn-primary-custom" 
+                 style="padding: 1rem;">
+                <i class="bi bi-code-square"></i> Open Code Editor & Start Challenge
+              </a>
+            </div>
+            
+            {% if lesson.challenge_hints %}
+            <div class="mt-3">
+              <button class="btn btn-sm" 
+                      style="background: rgba(167, 139, 250, 0.2); border: 1px solid var(--accent-purple); color: var(--accent-purple);"
+                      type="button" 
+                      data-bs-toggle="collapse" 
+                      data-bs-target="#challengeHints">
+                💡 Show Hints
+              </button>
+              <div class="collapse mt-3" id="challengeHints">
+                <div class="card-description" style="background: rgba(167, 139, 250, 0.1); padding: 1rem; border-radius: 8px;">
+                  {{ lesson.challenge_hints|safe }}
+                </div>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Navigation Buttons -->
+      <div class="row justify-content-center">
+        <div class="col-lg-10">
+          <div class="d-flex justify-content-between gap-3 flex-wrap">
+            <!-- Back Button -->
+            {% if previous_lesson %}
+            <a href="{{ url_for('lesson_detail', topic_id=topic.id, order=previous_lesson.order) }}" 
+               class="btn btn-secondary-custom" 
+               style="flex: 1; min-width: 150px;">
+              ← Previous Lesson
+            </a>
+            {% else %}
+            <a href="{{ url_for('topics') }}" 
+               class="btn btn-secondary-custom" 
+               style="flex: 1; min-width: 150px;">
+              ← Back to Topics
+            </a>
+            {% endif %}
+
+            <!-- Next/Complete Button -->
+            {% if next_lesson %}
+            <a href="{{ url_for('lesson_detail', topic_id=topic.id, order=next_lesson.order) }}" 
+               class="btn btn-primary-custom" 
+               style="flex: 2; min-width: 200px;">
+              Next Lesson →
+            </a>
+            {% else %}
+            <a href="{{ url_for('topics') }}" 
+               class="btn btn-primary-custom" 
+               style="flex: 2; min-width: 200px;">
+              🎉 Complete Topic →
+            </a>
+            {% endif %}
+          </div>
+
+          {% if current_user.is_authenticated %}
+          <div class="text-center mt-3">
+            <form action="{{ url_for('complete_lesson', topic_id=topic.id, order=lesson.order) }}" method="POST" style="display: inline;">
+              <button type="submit" class="btn btn-sm" style="background: rgba(167, 139, 250, 0.2); border: 1px solid var(--accent-purple); color: var(--accent-purple);">
+                ✓ Mark as Complete (+{{ lesson.xp_reward }} XP)
+              </button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <section class="footer-section py-5 mt-5">
+    <div class="container text-center">
+      <p class="footer-text">© 2025 Coding Odyssey</p>
+      <p class="footer-subtitle">Empowering the next generation of innovators</p>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

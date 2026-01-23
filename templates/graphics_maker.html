@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Art Maker - Coding Odyssey</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .graphics-maker-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .maker-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: slide-up 0.8s ease-out;
+        }
+
+        .maker-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-bottom: 1rem;
+            font-family: 'Press Start 2P', cursive;
+            text-shadow: 0 0 20px rgba(167, 139, 250, 1), 0 0 40px rgba(139, 92, 246, 0.8);
+        }
+
+        .maker-subtitle {
+            font-size: 1.1rem;
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.9), 0 0 30px rgba(255, 255, 255, 0.6);
+        }
+
+        .maker-workspace {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 2rem;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .tool-panel, .color-panel {
+            background: rgba(10, 14, 39, 0.7);
+            border: 3px solid rgba(139, 92, 246, 0.4);
+            border-radius: 15px;
+            padding: 1.5rem;
+            height: fit-content;
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            color: var(--accent-purple);
+            margin-bottom: 1rem;
+            font-family: 'VT323', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(167, 139, 250, 0.8);
+        }
+
+        .canvas-container {
+            background: rgba(10, 14, 39, 0.7);
+            border: 3px solid rgba(139, 92, 246, 0.4);
+            border-radius: 15px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        #pixelCanvas {
+            border: 2px solid var(--accent-blue);
+            background: #ffffff;
+            cursor: crosshair;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+        }
+
+        .size-control {
+            margin-bottom: 1.5rem;
+        }
+
+        .size-control label {
+            display: block;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+            font-family: 'VT323', monospace;
+            font-size: 1rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .size-control input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-blue);
+        }
+
+        .size-value {
+            display: inline-block;
+            color: var(--accent-purple);
+            font-weight: bold;
+            margin-left: 0.5rem;
+        }
+
+        .tool-btn {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 0.8rem;
+            background: rgba(139, 92, 246, 0.2);
+            border: 2px solid rgba(139, 92, 246, 0.4);
+            border-radius: 10px;
+            color: #ffffff;
+            font-family: 'VT323', monospace;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .tool-btn:hover {
+            background: rgba(139, 92, 246, 0.4);
+            border-color: var(--accent-blue);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.5);
+        }
+
+        .tool-btn.active {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.6);
+        }
+
+        .color-picker-container {
+            margin-bottom: 1.5rem;
+        }
+
+        .color-picker-label {
+            display: block;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+            font-family: 'VT323', monospace;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        #colorPicker {
+            width: 100%;
+            height: 50px;
+            border: 2px solid var(--accent-blue);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .preset-colors {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .preset-color {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid rgba(139, 92, 246, 0.4);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .preset-color:hover {
+            transform: scale(1.1);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.6);
+        }
+
+        .preset-color.selected {
+            border-width: 3px;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.8);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .action-btn {
+            padding: 0.9rem 2rem;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border: 3px solid rgba(196, 181, 253, 0.5);
+            border-radius: 20px;
+            color: white;
+            font-family: 'VT323', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 5px 20px rgba(139, 92, 246, 0.5);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 8px 30px rgba(139, 92, 246, 0.7);
+        }
+
+        .action-btn.secondary {
+            background: transparent;
+            border: 3px solid var(--accent-purple);
+        }
+
+        .action-btn.secondary:hover {
+            background: rgba(167, 139, 250, 0.2);
+        }
+
+        .grid-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            color: #ffffff;
+            font-family: 'VT323', monospace;
+            cursor: pointer;
+        }
+
+        .grid-toggle input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--accent-blue);
+        }
+
+        .preview-section {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: rgba(139, 92, 246, 0.1);
+            border: 2px dashed rgba(139, 92, 246, 0.4);
+            border-radius: 10px;
+        }
+
+        .preview-title {
+            color: var(--accent-purple);
+            font-family: 'VT323', monospace;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 10px rgba(167, 139, 250, 0.8);
+        }
+
+        #previewCanvas {
+            border: 2px solid var(--accent-blue);
+            background: white;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        @media (max-width: 1200px) {
+            .maker-workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .tool-panel {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .maker-title {
+                font-size: 1.8rem;
+            }
+
+            .tool-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating Planets Background -->
+    <div class="floating-animals">
+        <div class="animal animal-shark"></div>
+        <div class="animal animal-monkey"></div>
+        <div class="animal animal-duck"></div>
+        <div class="animal animal-bird"></div>
+        <div class="animal animal-crab"></div>
+        <div class="animal"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <span class="brand-text">Coding Odyssey</span>
+                <span class="brand-subtext">Journey Through Code & Creativity</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/gallery">Gallery</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/explore">Explore</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/graphics-maker">Graphics Maker</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/code-editor" style="background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important; border-radius: 10px; padding: 0.6rem 1.2rem !important; box-shadow: 0 0 15px rgba(16, 185, 129, 0.5); font-weight: 700; margin: 0 0.8rem;">
+                            🖥️ Code Editor
+                        </a>
+                    </li>
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/dashboard">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/logout">Logout</a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/login">Login</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/register">Register</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Graphics Maker -->
+    <div class="graphics-maker-container">
+        <div class="maker-header">
+            <h1 class="maker-title">🎨 Pixel Art Maker</h1>
+            <p class="maker-subtitle">Create awesome pixel art and icons for your projects!</p>
+            <div style="margin-top: 1.5rem;">
+                <a href="/code-editor" style="display: inline-block; background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 0.8rem 2rem; border-radius: 12px; text-decoration: none; font-family: 'VT323', monospace; font-size: 1.2rem; font-weight: 600; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); transition: all 0.3s; border: 3px solid rgba(16, 185, 129, 0.5);" onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 6px 20px rgba(16, 185, 129, 0.6)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(16, 185, 129, 0.4)'">
+                    🖥️ Go to Code Editor →
+                </a>
+            </div>
+        </div>
+
+        <div class="maker-workspace">
+            <!-- Left Panel - Tools -->
+            <div class="tool-panel">
+                <h3 class="panel-title">🛠️ Tools</h3>
+                
+                <div class="size-control">
+                    <label>Canvas Size: <span class="size-value" id="sizeValue">16x16</span></label>
+                    <input type="range" id="canvasSize" min="8" max="64" value="16" step="8">
+                </div>
+
+                <button class="tool-btn active" data-tool="draw">✏️ Draw</button>
+                <button class="tool-btn" data-tool="erase">🧹 Erase</button>
+                <button class="tool-btn" data-tool="fill">🪣 Fill</button>
+                <button class="tool-btn" data-tool="eyedropper">💧 Eyedropper</button>
+
+                <div class="grid-toggle">
+                    <input type="checkbox" id="gridToggle" checked>
+                    <label for="gridToggle">Show Grid</label>
+                </div>
+
+                <button class="tool-btn secondary" onclick="clearCanvas()">🗑️ Clear All</button>
+            </div>
+
+            <!-- Center - Canvas -->
+            <div class="canvas-container">
+                <canvas id="pixelCanvas"></canvas>
+                
+                <div class="action-buttons">
+                    <button class="action-btn" onclick="saveToLibrary()">💾 Save to Library</button>
+                    <button class="action-btn" onclick="downloadPNG()">📥 Download PNG</button>
+                    <button class="action-btn" onclick="copyToClipboard()">📋 Copy Code</button>
+                    <button class="action-btn secondary" onclick="importImage()">📤 Import Image</button>
+                </div>
+
+                <div class="preview-section">
+                    <div class="preview-title">Preview (Actual Size):</div>
+                    <canvas id="previewCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Right Panel - Colors -->
+            <div class="color-panel">
+                <h3 class="panel-title">🎨 Colors</h3>
+                
+                <div class="color-picker-container">
+                    <label class="color-picker-label">Custom Color:</label>
+                    <input type="color" id="colorPicker" value="#000000">
+                </div>
+
+                <div class="preset-colors" id="presetColors">
+                    <!-- Preset colors will be added by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="imageInput" accept="image/*" style="display: none;">
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('pixelCanvas');
+        const ctx = canvas.getContext('2d');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const previewCtx = previewCanvas.getContext('2d');
+        
+        let gridSize = 16;
+        let pixelSize = 30;
+        let currentColor = '#000000';
+        let currentTool = 'draw';
+        let isDrawing = false;
+        let showGrid = true;
+        let pixels = [];
+
+        // Preset colors
+        const presetColorValues = [
+            '#000000', '#FFFFFF', '#FF0000', '#00FF00',
+            '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF',
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A',
+            '#98D8C8', '#F7DC6F', '#BB8FCE', '#85929E'
+        ];
+
+        // Initialize
+        function init() {
+            resizeCanvas();
+            initializePixels();
+            setupPresetColors();
+            drawCanvas();
+            updatePreview();
+        }
+
+        function resizeCanvas() {
+            canvas.width = gridSize * pixelSize;
+            canvas.height = gridSize * pixelSize;
+            previewCanvas.width = gridSize;
+            previewCanvas.height = gridSize;
+        }
+
+        function initializePixels() {
+            pixels = Array(gridSize).fill(null).map(() => 
+                Array(gridSize).fill('transparent')
+            );
+        }
+
+        function setupPresetColors() {
+            const container = document.getElementById('presetColors');
+            container.innerHTML = '';
+            presetColorValues.forEach((color, index) => {
+                const div = document.createElement('div');
+                div.className = 'preset-color' + (index === 0 ? ' selected' : '');
+                div.style.backgroundColor = color;
+                div.onclick = () => selectColor(color, div);
+                container.appendChild(div);
+            });
+        }
+
+        function selectColor(color, element) {
+            currentColor = color;
+            document.getElementById('colorPicker').value = color;
+            document.querySelectorAll('.preset-color').forEach(el => 
+                el.classList.remove('selected')
+            );
+            element.classList.add('selected');
+        }
+
+        function drawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw pixels
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    if (pixels[y][x] !== 'transparent') {
+                        ctx.fillStyle = pixels[y][x];
+                        ctx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
+                    }
+                }
+            }
+            
+            // Draw grid
+            if (showGrid) {
+                ctx.strokeStyle = '#cccccc';
+                ctx.lineWidth = 1;
+                for (let i = 0; i <= gridSize; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(i * pixelSize, 0);
+                    ctx.lineTo(i * pixelSize, canvas.height);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(0, i * pixelSize);
+                    ctx.lineTo(canvas.width, i * pixelSize);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function updatePreview() {
+            previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    if (pixels[y][x] !== 'transparent') {
+                        previewCtx.fillStyle = pixels[y][x];
+                        previewCtx.fillRect(x, y, 1, 1);
+                    }
+                }
+            }
+        }
+
+        function getGridPosition(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor((e.clientX - rect.left) / pixelSize);
+            const y = Math.floor((e.clientY - rect.top) / pixelSize);
+            return { x, y };
+        }
+
+        function drawPixel(x, y) {
+            if (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
+                if (currentTool === 'draw') {
+                    pixels[y][x] = currentColor;
+                } else if (currentTool === 'erase') {
+                    pixels[y][x] = 'transparent';
+                } else if (currentTool === 'eyedropper') {
+                    if (pixels[y][x] !== 'transparent') {
+                        currentColor = pixels[y][x];
+                        document.getElementById('colorPicker').value = currentColor;
+                    }
+                } else if (currentTool === 'fill') {
+                    floodFill(x, y, pixels[y][x], currentColor);
+                }
+                drawCanvas();
+                updatePreview();
+            }
+        }
+
+        function floodFill(x, y, targetColor, replacementColor) {
+            if (targetColor === replacementColor) return;
+            if (x < 0 || x >= gridSize || y < 0 || y >= gridSize) return;
+            if (pixels[y][x] !== targetColor) return;
+            
+            pixels[y][x] = replacementColor;
+            floodFill(x + 1, y, targetColor, replacementColor);
+            floodFill(x - 1, y, targetColor, replacementColor);
+            floodFill(x, y + 1, targetColor, replacementColor);
+            floodFill(x, y - 1, targetColor, replacementColor);
+        }
+
+        function clearCanvas() {
+            if (confirm('Are you sure you want to clear the canvas?')) {
+                initializePixels();
+                drawCanvas();
+                updatePreview();
+            }
+        }
+
+        function saveToLibrary() {
+            // Prompt for a name
+            const name = prompt('📝 Name your pixel art:', `artwork_${Date.now()}`);
+            if (!name) return;
+            
+            // Save to localStorage
+            const key = `pixelArt_${name.replace(/\s+/g, '_')}`;
+            const data = {
+                pixels: pixels,
+                gridSize: gridSize,
+                timestamp: Date.now()
+            };
+            
+            localStorage.setItem(key, JSON.stringify(data));
+            
+            // Show success message
+            showNotification('✅ Saved to library! You can now import it in the Code Editor.', 'success');
+        }
+
+        function downloadPNG() {
+            const link = document.createElement('a');
+            link.download = `pixel-art-${gridSize}x${gridSize}.png`;
+            link.href = previewCanvas.toDataURL();
+            link.click();
+            showNotification('📥 PNG downloaded!', 'success');
+        }
+
+        function copyToClipboard() {
+            const code = `const pixelArt = ${JSON.stringify(pixels, null, 2)};`;
+            navigator.clipboard.writeText(code).then(() => {
+                showNotification('✅ Pixel art code copied to clipboard!', 'success');
+            }).catch(() => {
+                showNotification('❌ Failed to copy. Please try again.', 'error');
+            });
+        }
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 1rem 1.5rem;
+                border-radius: 12px;
+                font-family: 'VT323', monospace;
+                font-size: 1.2rem;
+                z-index: 10000;
+                animation: slideIn 0.3s ease-out;
+                box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+                background: ${type === 'success' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #ef4444, #dc2626)'};
+                color: white;
+                text-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        function importImage() {
+            document.getElementById('imageInput').click();
+        }
+
+        // Event Listeners
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            const pos = getGridPosition(e);
+            drawPixel(pos.x, pos.y);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDrawing && (currentTool === 'draw' || currentTool === 'erase')) {
+                const pos = getGridPosition(e);
+                drawPixel(pos.x, pos.y);
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isDrawing = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isDrawing = false;
+        });
+
+        document.getElementById('colorPicker').addEventListener('input', (e) => {
+            currentColor = e.target.value;
+        });
+
+        document.getElementById('canvasSize').addEventListener('input', (e) => {
+            gridSize = parseInt(e.target.value);
+            document.getElementById('sizeValue').textContent = `${gridSize}x${gridSize}`;
+            resizeCanvas();
+            initializePixels();
+            drawCanvas();
+            updatePreview();
+        });
+
+        document.getElementById('gridToggle').addEventListener('change', (e) => {
+            showGrid = e.target.checked;
+            drawCanvas();
+        });
+
+        document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentTool = btn.dataset.tool;
+                document.querySelectorAll('.tool-btn[data-tool]').forEach(b => 
+                    b.classList.remove('active')
+                );
+                btn.classList.add('active');
+            });
+        });
+
+        document.getElementById('imageInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const tempCanvas = document.createElement('canvas');
+                        tempCanvas.width = gridSize;
+                        tempCanvas.height = gridSize;
+                        const tempCtx = tempCanvas.getContext('2d');
+                        tempCtx.drawImage(img, 0, 0, gridSize, gridSize);
+                        
+                        const imageData = tempCtx.getImageData(0, 0, gridSize, gridSize);
+                        for (let y = 0; y < gridSize; y++) {
+                            for (let x = 0; x < gridSize; x++) {
+                                const i = (y * gridSize + x) * 4;
+                                const r = imageData.data[i];
+                                const g = imageData.data[i + 1];
+                                const b = imageData.data[i + 2];
+                                const a = imageData.data[i + 3];
+                                
+                                if (a > 128) {
+                                    pixels[y][x] = `rgb(${r},${g},${b})`;
+                                } else {
+                                    pixels[y][x] = 'transparent';
+                                }
+                            }
+                        }
+                        drawCanvas();
+                        updatePreview();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
+

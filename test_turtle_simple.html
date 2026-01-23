@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Turtle Test</title>
+</head>
+<body>
+    <h1>Turtle Graphics Test</h1>
+    <canvas id="mycanvas" width="600" height="400" style="border: 2px solid black;"></canvas>
+    <br>
+    <button onclick="runTurtle()">Run Turtle Code</button>
+    <div id="status"></div>
+    
+    <script src="https://skulpt.org/js/skulpt.min.js"></script>
+    <script src="https://skulpt.org/js/skulpt-stdlib.js"></script>
+    
+    <script>
+        function runTurtle() {
+            const status = document.getElementById('status');
+            status.textContent = 'Running...';
+            
+            // Check if Skulpt loaded
+            if (typeof Sk === 'undefined') {
+                status.textContent = 'ERROR: Skulpt not loaded!';
+                status.style.color = 'red';
+                return;
+            }
+            
+            status.textContent = 'Skulpt loaded! Configuring...';
+            
+            // Configure Skulpt
+            Sk.configure({
+                output: function(text) {
+                    console.log(text);
+                },
+                read: function(x) {
+                    if (Sk.builtinFiles === undefined || Sk.builtinFiles["files"][x] === undefined)
+                        throw "File not found: '" + x + "'";
+                    return Sk.builtinFiles["files"][x];
+                },
+                __future__: Sk.python3
+            });
+            
+            // Set up turtle
+            Sk.TurtleGraphics = Sk.TurtleGraphics || {};
+            Sk.TurtleGraphics.target = 'mycanvas';
+            Sk.TurtleGraphics.width = 600;
+            Sk.TurtleGraphics.height = 400;
+            
+            status.textContent = 'Executing code...';
+            
+            // Python code to run
+            const code = `
+import turtle
+t = turtle.Turtle()
+t.forward(100)
+t.left(90)
+t.forward(100)
+t.left(90)
+t.forward(100)
+t.left(90)
+t.forward(100)
+`;
+            
+            // Run it
+            Sk.misceval.asyncToPromise(function() {
+                return Sk.importMainWithBody("<stdin>", false, code, true);
+            }).then(
+                function() {
+                    status.textContent = '✅ Success! Drawing complete!';
+                    status.style.color = 'green';
+                },
+                function(err) {
+                    status.textContent = '❌ Error: ' + err.toString();
+                    status.style.color = 'red';
+                    console.error(err);
+                }
+            );
+        }
+    </script>
+</body>
+</html>
+

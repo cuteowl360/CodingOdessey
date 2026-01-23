@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Badges - Coding Odyssey</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    .badges-hero {
+      background: rgba(10, 14, 39, 0.6);
+      border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+      padding: 2rem 0;
+      margin-bottom: 2rem;
+      backdrop-filter: blur(15px);
+    }
+    
+    .badges-title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #00d4ff;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    }
+    
+    .section-subtitle {
+      font-size: 1.1rem;
+      color: rgba(0, 212, 255, 0.7);
+      font-weight: 500;
+    }
+    
+    .badges-section {
+      margin-bottom: 3rem;
+    }
+    
+    .section-header {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #00d4ff;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+      text-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+    }
+    
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1.5rem;
+    }
+    
+    .badge-card {
+      background: rgba(10, 14, 39, 0.6);
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(15px);
+    }
+    
+    .badge-card.earned {
+      border-color: rgba(0, 212, 255, 0.6);
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(167, 139, 250, 0.1));
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+    }
+    
+    .badge-card.locked {
+      opacity: 0.6;
+      background: rgba(10, 14, 39, 0.4);
+    }
+    
+    .badge-card:hover {
+      box-shadow: 0 0 25px rgba(0, 212, 255, 0.3);
+      border-color: rgba(0, 212, 255, 0.6);
+    }
+    
+    .badge-card.locked:hover {
+      opacity: 0.8;
+    }
+    
+    .badge-emoji {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    
+    .badge-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #00d4ff;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+    
+    .badge-description {
+      font-size: 0.85rem;
+      color: rgba(0, 212, 255, 0.7);
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+    
+    .badge-requirement {
+      font-size: 0.8rem;
+      color: #00d4ff;
+      font-weight: 600;
+      background: rgba(0, 212, 255, 0.1);
+      padding: 0.5rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+      border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    .badge-earned-tag {
+      display: inline-block;
+      background: rgba(0, 212, 255, 0.1);
+      color: #00d4ff;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.5rem;
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+    
+    .badge-locked-tag {
+      display: inline-block;
+      background: rgba(100, 100, 100, 0.2);
+      color: rgba(100, 100, 100, 0.7);
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.5rem;
+      border: 1px solid rgba(100, 100, 100, 0.3);
+    }
+    
+    .progress-stats {
+      background: rgba(10, 14, 39, 0.6);
+      border: 2px solid rgba(0, 212, 255, 0.3);
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      text-align: center;
+      backdrop-filter: blur(15px);
+    }
+    
+    .stat-item {
+      display: inline-block;
+      margin: 0 2rem;
+    }
+    
+    .stat-number {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #00d4ff;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    }
+    
+    .stat-text {
+      color: rgba(0, 212, 255, 0.7);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    @media (max-width: 768px) {
+      .badges-title {
+        font-size: 1.8rem;
+      }
+      
+      .badges-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 1rem;
+      }
+      
+      .stat-item {
+        display: block;
+        margin: 1rem 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">
+        <span class="brand-text">Coding Odyssey</span>
+        <span class="brand-subtext">Science & Creation</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          {% if current_user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('topics') }}">Topics</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('leaderboard') }}">Leaderboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">🖥️ Code Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Logout</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('code_editor') }}">🖥️ Code Editor</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('register') }}">Register</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <div class="badges-hero">
+    <div class="container">
+      <h1 class="badges-title">🏆 Achievement Badges</h1>
+      <p class="section-subtitle">Unlock badges by completing challenges and leveling up!</p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container">
+    <!-- Progress Stats -->
+    {% if current_user.is_authenticated %}
+      <div class="progress-stats">
+        <div class="stat-item">
+          <div class="stat-number">{{ current_user.badges|length }}</div>
+          <div class="stat-text">Badges Earned</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">{{ current_user.level }}</div>
+          <div class="stat-text">Current Level</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">{{ current_user.total_xp }}</div>
+          <div class="stat-text">Total XP</div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Achievement Badges -->
+    <div class="badges-section">
+      <h2 class="section-header">🎖️ Achievement Badges</h2>
+      <div class="badges-grid">
+        {% for badge in achievement_badges %}
+          <div class="badge-card {% if badge.id in earned_badge_ids %}earned{% else %}locked{% endif %}">
+            {% if badge.id in earned_badge_ids %}
+              <div class="badge-earned-tag">Earned ✓</div>
+            {% else %}
+              <div class="badge-locked-tag">Locked 🔒</div>
+            {% endif %}
+            <span class="badge-emoji">{{ badge.icon_emoji }}</span>
+            <div class="badge-name">{{ badge.name }}</div>
+            <div class="badge-description">{{ badge.description }}</div>
+            {% if badge.required_xp %}
+              <div class="badge-requirement">🏅 {{ badge.required_xp }} XP</div>
+            {% endif %}
+            {% if badge.required_level %}
+              <div class="badge-requirement">⭐ Level {{ badge.required_level }}</div>
+            {% endif %}
+            {% if badge.required_projects %}
+              <div class="badge-requirement">📦 {{ badge.required_projects }} Projects</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Path Badges -->
+    {% if path_badges %}
+      <div class="badges-section">
+        <h2 class="section-header">🛤️ Path Badges</h2>
+        <div class="badges-grid">
+          {% for badge in path_badges %}
+            <div class="badge-card {% if badge.id in earned_badge_ids %}earned{% else %}locked{% endif %}">
+              {% if badge.id in earned_badge_ids %}
+                <div class="badge-earned-tag">Earned ✓</div>
+              {% else %}
+                <div class="badge-locked-tag">Locked 🔒</div>
+              {% endif %}
+              <span class="badge-emoji">{{ badge.icon_emoji }}</span>
+              <div class="badge-name">{{ badge.name }}</div>
+              <div class="badge-description">{{ badge.description }}</div>
+              {% if badge.required_xp %}
+                <div class="badge-requirement">🏅 {{ badge.required_xp }} XP</div>
+              {% endif %}
+              {% if badge.required_level %}
+                <div class="badge-requirement">⭐ Level {{ badge.required_level }}</div>
+              {% endif %}
+              {% if badge.required_projects %}
+                <div class="badge-requirement">📦 {{ badge.required_projects }} Projects</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Leadership Badges -->
+    {% if leadership_badges %}
+      <div class="badges-section">
+        <h2 class="section-header">👑 Leadership Badges</h2>
+        <div class="badges-grid">
+          {% for badge in leadership_badges %}
+            <div class="badge-card {% if badge.id in earned_badge_ids %}earned{% else %}locked{% endif %}">
+              {% if badge.id in earned_badge_ids %}
+                <div class="badge-earned-tag">Earned ✓</div>
+              {% else %}
+                <div class="badge-locked-tag">Locked 🔒</div>
+              {% endif %}
+              <span class="badge-emoji">{{ badge.icon_emoji }}</span>
+              <div class="badge-name">{{ badge.name }}</div>
+              <div class="badge-description">{{ badge.description }}</div>
+              {% if badge.required_xp %}
+                <div class="badge-requirement">🏅 {{ badge.required_xp }} XP</div>
+              {% endif %}
+              {% if badge.required_level %}
+                <div class="badge-requirement">⭐ Level {{ badge.required_level }}</div>
+              {% endif %}
+              {% if badge.required_projects %}
+                <div class="badge-requirement">📦 {{ badge.required_projects }} Projects</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Bottom spacing -->
+    <div style="height: 3rem;"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
